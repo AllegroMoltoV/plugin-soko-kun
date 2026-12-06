@@ -1,6 +1,7 @@
 # Plugin Soko-kun (配信プラグイン倉庫くん)
 
 [![Plugin Soko-kun MCP connector](https://glama.ai/mcp/connectors/jp.allegromoltov.soko-kun/plugin-soko-kun/badges/score.svg)](https://glama.ai/mcp/connectors/jp.allegromoltov.soko-kun/plugin-soko-kun)
+[![a11v lab](https://a11v.dev/badge.svg)](https://a11v.dev/soko-kun)
 
 [English](#english) | [日本語](#日本語)
 
@@ -200,3 +201,11 @@ Claude Code のセッションの中では、`/plugin marketplace add AllegroMol
 - 0.1.1 (2026-11-10): 検索の照合の対象に概要の機械翻訳を加えました。詳細ページにビルドに使った OBS の版と構造化データを出します。MCP のツールに説明と注釈を加え、公式の MCP Registry に登録しました。
 - 0.1.0 (2026-11-09): https://soko-kun.allegromoltov.jp で公開しました。MCP での検索・詳細の取得・登録、閲覧専用の Web カタログ (7 言語)、MalwareBazaar との照合、ロゴと説明の画像、ダウンロード数を提供します。
 - 0.0.0 (2026-11-09): リポジトリを作成しました。
+
+---
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://a11v.dev/logo-on-dark.svg"><img src="https://a11v.dev/logo-on-light.svg" alt="a11v lab" width="120"></picture>
+
+by [a11v lab](https://a11v.dev/soko-kun).
+
+a11v lab のロゴは、このリポジトリのライセンスの対象外です。 / The a11v lab logo is not covered by this repository's license.
