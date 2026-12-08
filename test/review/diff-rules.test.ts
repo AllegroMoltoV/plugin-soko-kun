@@ -75,6 +75,7 @@ describe('checkDiff', () => {
         'diff --git a/README.md b/README.md',
         '+See https://github.com/Owner/Plugin/releases and https://obsproject.com/kb',
         '+Listed on https://soko-kun.allegromoltov.jp/plugins/owner/plugin',
+        '+Moved to https://soko-kun.a11v.dev/plugins/owner/plugin',
         '-Old link https://example.com/old',
       ),
       false,

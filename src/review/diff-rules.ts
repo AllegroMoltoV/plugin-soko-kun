@@ -21,7 +21,8 @@ const URL_PATTERN = /https?:\/\/[^\s"'<>()`\]]+/gi;
 // git はパスに空白を含むと引用符を付けずに、非 ASCII を含むと引用符で囲んで見出しを出すが、この置き場所は ASCII のため
 // どの形でもそのまま残る。直前を行頭・空白・引用符に限り、data/.github/workflows/ のような入れ子のパスには当てない。
 const WORKFLOW_IN_HEADER = /(?:^diff --git |[\s"])[ab]\/\.github\/(?:workflows|actions|scripts)\//;
-const ALLOWED_HOSTS = new Set(['obsproject.com', 'soko-kun.allegromoltov.jp']);
+// 倉庫くんのホストは、旧いドメイン (作者の README に残るリンク、転送で新しいドメインへ移る) と新しいドメインの両方を許す (8hp)。
+const ALLOWED_HOSTS = new Set(['obsproject.com', 'soko-kun.allegromoltov.jp', 'soko-kun.a11v.dev']);
 
 // このリポジトリを指す URL の判定。github.com と raw.githubusercontent.com で、owner と repo が一致するものに限る。
 function isSameRepository(url: URL, owner: string, repo: string): boolean {
