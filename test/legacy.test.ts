@@ -1,7 +1,8 @@
 // 旧いドメインからの転送と、旧い URL の MCP に足す移行の案内 (8hp)。
-import { env, SELF } from 'cloudflare:test';
+import { createExecutionContext, env, SELF } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import type { Env } from '../src/env';
+import worker from '../src/index';
 import { legacyRedirect } from '../src/legacy';
 
 const ORIGIN = 'http://localhost:8787';
@@ -24,12 +25,39 @@ describe('旧いドメインの転送', () => {
     expect(legacyRedirect(new Request(`${OLD}/og.png`), withLegacy('soko-kun.allegromoltov.jp'))?.status).toBe(308);
   });
 
-  it('/mcp の転送にだけ、旧い URL から来た印を付ける', () => {
-    const response = legacyRedirect(
-      new Request(`${OLD}/mcp`, { method: 'POST' }),
-      withLegacy('soko-kun.allegromoltov.jp'),
-    );
-    expect(response?.headers.get('Location')).toBe(`${NEW_ORIGIN}/mcp?moved_from=legacy`);
+  it('/mcp と /mcp/ の下の転送にだけ、旧い URL から来た印を付ける', () => {
+    const legacy = withLegacy('soko-kun.allegromoltov.jp');
+    const location = (path: string) =>
+      legacyRedirect(new Request(`${OLD}${path}`, { method: 'POST' }), legacy)?.headers.get('Location');
+    expect(location('/mcp')).toBe(`${NEW_ORIGIN}/mcp?moved_from=legacy`);
+    expect(location('/mcp/x')).toBe(`${NEW_ORIGIN}/mcp/x?moved_from=legacy`);
+    expect(location('/mcpx')).toBe(`${NEW_ORIGIN}/mcpx`);
+  });
+
+  // 切り替えのときに LEGACY_HOSTS の書き方を誤ると、転送が働かないことに気づきにくい。
+  it('LEGACY_HOSTS は、コンマ区切り・前後の空白・大文字・port を含めて照合する', () => {
+    const legacy = withLegacy(' Example.test , SOKO-KUN.allegromoltov.jp ,localhost:8787');
+    expect(legacyRedirect(new Request(`${OLD}/`), legacy)?.status).toBe(308);
+    expect(legacyRedirect(new Request('https://example.test/'), legacy)?.status).toBe(308);
+    expect(legacyRedirect(new Request('http://localhost:8787/'), legacy)?.status).toBe(308);
+    expect(legacyRedirect(new Request('http://localhost:8788/'), legacy)).toBeNull();
+  });
+
+  it('LEGACY_HOSTS に ORIGIN 自身のホストが入っていても転送しない', () => {
+    expect(legacyRedirect(new Request(`${NEW_ORIGIN}/`), withLegacy('soko-kun.a11v.dev'))).toBeNull();
+  });
+
+  // 転送はレート制限・静的アセット・OAuth の経路より前に返す (src/index.ts)。
+  it('Worker の入口で、静的アセットと OAuth の経路も含めて、ほかの処理より前に転送する', async () => {
+    const legacy = withLegacy('soko-kun.allegromoltov.jp');
+    for (const path of ['/og.png', '/logo.png', '/authorize?client_id=x', '/', '/mcp']) {
+      const response = await worker.fetch(new Request(`${OLD}${path}`), legacy, createExecutionContext());
+      expect(response.status, path).toBe(308);
+    }
+    const before = await env.DB.prepare('SELECT COUNT(*) AS n FROM rate_limit').first<{ n: number }>();
+    await worker.fetch(new Request(`${OLD}/`), legacy, createExecutionContext());
+    const after = await env.DB.prepare('SELECT COUNT(*) AS n FROM rate_limit').first<{ n: number }>();
+    expect(after?.n).toBe(before?.n);
   });
 
   it('証明の検証の受け口は転送しない', () => {
@@ -102,6 +130,15 @@ describe('旧い URL の MCP に足す移行の案内', () => {
     );
     const payload = JSON.parse((call.content as Array<{ text: string }>)[0]?.text ?? '{}') as { notice?: string };
     expect(payload.notice).toContain(`claude mcp add --transport http plugin-soko-kun ${ORIGIN}/mcp`);
+  });
+
+  it('印があっても、作者のツールの認証の振り分けは変わらない', async () => {
+    const response = await SELF.fetch(
+      rpc('tools/call', { name: 'list_my_plugins', arguments: {} }, '?moved_from=legacy'),
+    );
+    expect(response.status).toBe(401);
+    expect(response.headers.get('WWW-Authenticate')).toContain('resource_metadata=');
+    await response.text();
   });
 
   it('印の無い要求には案内を足さない', async () => {
