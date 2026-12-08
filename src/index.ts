@@ -2,16 +2,25 @@ import { handleAttestations } from './attestation/route';
 import { authorizationServer, handleAuthorize, handleCallback, protectedResource } from './auth';
 import { runCron } from './domain/cron';
 import type { Env } from './env';
+import { legacyRedirect } from './legacy';
 import { handleMcp } from './mcp/route';
 import { isRateLimited, tooManyRequests } from './ratelimit';
 import { handleWeb } from './web/app';
 
 const OAUTH_PATHS = ['/authorize', '/callback', '/oauth/token', '/oauth/register'];
+// wrangler.jsonc の assets.run_worker_first と同じ一覧。旧いドメインで転送できるよう、Worker を先に通す静的アセット。
+const WORKER_FIRST_ASSETS = ['/og.png', '/logo.png'];
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    // 旧いドメインの転送は、レート制限の D1 への書き込みより前に返す。旧い URL のクロールで書き込みを増やさないため。
+    const redirect = legacyRedirect(request, env);
+    if (redirect) return redirect;
+
     const url = new URL(request.url);
     const path = url.pathname;
+
+    if (WORKER_FIRST_ASSETS.includes(path)) return env.ASSETS.fetch(request);
 
     if (OAUTH_PATHS.includes(path)) {
       // OAuth の経路は KV へ書き込むため、書き込みの費用と乱用を抑えるよう厳しく制限する。
