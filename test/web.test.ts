@@ -31,6 +31,18 @@ describe('Web', () => {
     expect(html).not.toContain('<script>alert(1)</script>');
   });
 
+  // 利用者がダウンロードの前に説明と使い方を読めるよう、ダウンロードの枠の中に README への導線を置く (zip)。
+  it('詳細ページのダウンロードの枠に、リポジトリの README へのボタンを出す', async () => {
+    await register();
+    await markListable(env.DB);
+    const html = await (await SELF.fetch(`${ORIGIN}/plugins/${OWNER}/${REPO}?lang=en`)).text();
+    const start = html.indexOf('class="download"');
+    const box = html.slice(start, html.indexOf('<h2', start));
+    expect(start).toBeGreaterThan(-1);
+    expect(box).toContain(`href="https://github.com/${OWNER}/${REPO}#readme"`);
+    expect(box).toContain('Read the description and usage (GitHub)');
+  });
+
   // 外部の有料 API を使うだけのプラグインに、作者に払う追加機能があるように見えるタグを付けない (2026-11-19 ai-assistant-for-obs)。
   it('有料のサービスだけを申告したプラグインには、有料の機能のタグを付けない', async () => {
     await register();

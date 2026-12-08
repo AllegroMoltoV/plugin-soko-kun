@@ -645,6 +645,10 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
           <p>
             {release.tag} / <span translate="no">{primary.name}</span> / {formatSize(primary.size, lang)}
           </p>
+          {/* README が無いリポジトリでは #readme が無視されてトップが開くため、README の有無で分けない (docs/design/ui.md)。 */}
+          <a class="button secondary" href={`${view.githubUrl}#readme`} rel="noopener noreferrer">
+            {t.readmeButton}
+          </a>
           <p>{t.downloadNote}</p>
         </div>
       ) : null}
