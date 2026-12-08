@@ -41,6 +41,9 @@ describe('Web', () => {
     expect(start).toBeGreaterThan(-1);
     expect(box).toContain(`href="https://github.com/${OWNER}/${REPO}#readme"`);
     expect(box).toContain('Read the description and usage (GitHub)');
+    // OS ごとのボタンにし、ソースの一式はボタンにしない (85s)。
+    expect(box).toContain('Download for Windows');
+    expect(box).not.toContain('source.tar.gz');
   });
 
   // 外部の有料 API を使うだけのプラグインに、作者に払う追加機能があるように見えるタグを付けない (2026-11-19 ai-assistant-for-obs)。

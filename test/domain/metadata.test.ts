@@ -1,6 +1,52 @@
 // README から取り出す概要に、HTML の要素として解釈されうる文字列を残さない。
 import { describe, expect, it } from 'vitest';
-import { cmakeReferencesLibobs, summarizeReadme } from '../../src/domain/metadata';
+import { cmakeReferencesLibobs, downloadChoices, inferOs, summarizeReadme } from '../../src/domain/metadata';
+
+// 詳細ページのダウンロードボタンが、デバッグ用のシンボルやソースを指さず、OS ごとに本体を指す (85s)。
+describe('downloadChoices', () => {
+  const pick = (names: string[]) =>
+    downloadChoices(names.map((name) => ({ name, os: inferOs(name) }))).map(({ os, asset }) => [os, asset.name]);
+
+  it('本番の配布物の組から、Windows と Linux の本体を選び、デバッグ用とソースを選ばない', () => {
+    expect(
+      pick([
+        'simple-white-noise-1.1.1-x86_64-linux-gnu-dbgsym.ddeb',
+        'simple-white-noise-1.1.1-source.tar.xz',
+        'simple-white-noise-1.1.1-x86_64-linux-gnu.deb',
+        'simple-white-noise-1.1.1-windows-x64.zip',
+      ]),
+    ).toEqual([
+      ['windows', 'simple-white-noise-1.1.1-windows-x64.zip'],
+      ['linux', 'simple-white-noise-1.1.1-x86_64-linux-gnu.deb'],
+    ]);
+  });
+
+  it('macOS のデバッグ用の dSYMs を選ばず、pkg を選ぶ', () => {
+    expect(pick(['x-1.0.0-macos-universal-dSYMs.tar.xz', 'x-1.0.0-macos-universal.pkg'])).toEqual([
+      ['macos', 'x-1.0.0-macos-universal.pkg'],
+    ]);
+  });
+
+  it('同じ OS の配布物が複数あるときは名前の辞書順の先頭を選ぶ', () => {
+    expect(pick(['x-1.0.0-windows-x64.zip', 'x-1.0.0-windows-x64-Installer.exe'])).toEqual([
+      ['windows', 'x-1.0.0-windows-x64-Installer.exe'],
+    ]);
+  });
+
+  it('名前に debug を含むプラグインの本体は除かない', () => {
+    expect(pick(['obs-debug-overlay-1.0.0-windows-x64.zip'])).toEqual([
+      ['windows', 'obs-debug-overlay-1.0.0-windows-x64.zip'],
+    ]);
+  });
+
+  it('OS を推定できる配布物が無ければ、ソース以外の 1 つに戻す', () => {
+    expect(pick(['x-1.0.0-source.tar.xz', 'x-1.0.0.zip'])).toEqual([[null, 'x-1.0.0.zip']]);
+  });
+
+  it('デバッグ用とソースしかなければ空を返す', () => {
+    expect(pick(['x-1.0.0-x86_64-linux-gnu-dbgsym.ddeb', 'x-1.0.0-source.tar.xz'])).toEqual([]);
+  });
+});
 
 describe('summarizeReadme', () => {
   it('入れ子のタグを含む段落から山かっこを残さない', () => {

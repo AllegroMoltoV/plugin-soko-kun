@@ -13,13 +13,43 @@ export type Category = (typeof CATEGORIES)[number];
 export const OS_VALUES = ['windows', 'macos', 'linux'] as const;
 export type Os = (typeof OS_VALUES)[number];
 
+// ソースの一式。OS を推定せず、ダウンロードボタンにもしない。
+export function isSourceAsset(assetName: string): boolean {
+  return /(^|[^a-z])(source|src)([^a-z]|$)/.test(assetName.toLowerCase());
+}
+
+// デバッグ用のシンボルの配布物。OBS のプラグインのテンプレートは *-dbgsym.ddeb と macOS の *-dSYMs.tar.xz を出す。
+// 名前に debug を含むプラグインの本体を除かないよう、-debug のような語の境界では判定しない。
+export function isDebugAsset(assetName: string): boolean {
+  const name = assetName.toLowerCase();
+  return /dbgsym|debuginfo|debugsource|dsym/.test(name) || /\.(ddeb|pdb)$/.test(name);
+}
+
 export function inferOs(assetName: string): Os | null {
   const name = assetName.toLowerCase();
-  if (/(^|[^a-z])(source|src)([^a-z]|$)/.test(name)) return null;
+  if (isSourceAsset(name)) return null;
   if (/windows|win64|win32|(^|[^a-z])win([^a-z]|$)|\.exe$|\.msi$/.test(name)) return 'windows';
   if (/macos|darwin|(^|[^a-z])mac([^a-z]|$)|\.pkg$|\.dmg$/.test(name)) return 'macos';
   if (/linux|ubuntu|debian|fedora|\.deb$|\.rpm$|\.appimage$|\.flatpak$/.test(name)) return 'linux';
   return null;
+}
+
+export type DownloadChoice<T> = { os: Os | null; asset: T };
+
+// 詳細ページのダウンロードボタンにする配布物を選ぶ。デバッグ用とソースは除き、OS ごとに 1 つを Windows・macOS・Linux の順で返す。
+// 同じ OS の配布物が複数あるときは名前の辞書順の先頭にする。配布物を読むクエリは並び順を決めていないため、ここで決める。
+// OS を推定できる配布物が無ければ、残りの辞書順の先頭を os: null の 1 つで返す。残りも無ければ空を返す。
+export function downloadChoices<T extends { name: string; os: Os | null }>(assets: T[]): DownloadChoice<T>[] {
+  const candidates = assets
+    .filter((asset) => !isDebugAsset(asset.name) && !isSourceAsset(asset.name))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const byOs = OS_VALUES.flatMap((os) => {
+    const asset = candidates.find((candidate) => candidate.os === os);
+    return asset ? [{ os, asset }] : [];
+  });
+  if (byOs.length > 0) return byOs;
+  const first = candidates[0];
+  return first ? [{ os: null, asset: first }] : [];
 }
 
 // 先に並べた区分ほど優先する。監視や計測のように専用の画面を足すものはドック・パネルを先に判定する。

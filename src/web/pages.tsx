@@ -1,7 +1,7 @@
 import type { Child, FC } from 'hono/jsx';
 import type { ImageView, PluginView, SuspendedReleaseView } from '../domain/catalog';
 import { hasRestrictedAssets, isPaid } from '../domain/declarations';
-import type { Category } from '../domain/metadata';
+import { type Category, downloadChoices } from '../domain/metadata';
 import type { ScanResult } from '../domain/status';
 import type { Block, PageContent } from './content';
 import type { Dict, Lang } from './i18n';
@@ -629,7 +629,7 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
   }
 
   const release = view.listedRelease;
-  const primary = release.assets.find((asset) => asset.os !== null) ?? release.assets[0];
+  const choices = downloadChoices(release.assets);
   return (
     <>
       {head}
@@ -637,21 +637,32 @@ export const PluginDetail: FC<{ view: PluginView; t: Dict; lang: Lang; showOrigi
       {/* 止めた版の警告は、利用者がダウンロードボタンを押す前に読めるよう、ボタンより上に置く (docs/design/ui.md)。 */}
       <SuspendedReleases releases={view.suspendedReleases} t={t} lang={lang} />
       {view.images.image ? <Shot view={view} image={view.images.image} t={t} /> : null}
-      {primary ? (
-        <div class="download">
-          <a class="button" href={primary.downloadUrl} rel="noopener noreferrer">
-            {t.download}
-          </a>
-          <p>
-            {release.tag} / <span translate="no">{primary.name}</span> / {formatSize(primary.size, lang)}
-          </p>
-          {/* README が無いリポジトリでは #readme が無視されてトップが開くため、README の有無で分けない (docs/design/ui.md)。 */}
-          <a class="button secondary" href={`${view.githubUrl}#readme`} rel="noopener noreferrer">
-            {t.readmeButton}
-          </a>
-          <p>{t.downloadNote}</p>
-        </div>
-      ) : null}
+      <div class="download">
+        {/* OS ごとのボタン。デバッグ用とソースは「配布物と検査」にだけ出す。選べる配布物が無ければリリースのページへ (docs/design/ui.md)。 */}
+        {choices.length > 0 ? (
+          choices.map(({ os, asset }) => (
+            <div class="download-item">
+              <a class="button" href={asset.downloadUrl} rel="noopener noreferrer">
+                {os ? t.downloadFor(t.os[os]) : t.download}
+              </a>
+              <p>
+                {release.tag} / <span translate="no">{asset.name}</span> / {formatSize(asset.size, lang)}
+              </p>
+            </div>
+          ))
+        ) : (
+          <div class="download-item">
+            <a class="button" href={release.htmlUrl} rel="noopener noreferrer">
+              {t.download}
+            </a>
+          </div>
+        )}
+        {/* README が無いリポジトリでは #readme が無視されてトップが開くため、README の有無で分けない (docs/design/ui.md)。 */}
+        <a class="button secondary" href={`${view.githubUrl}#readme`} rel="noopener noreferrer">
+          {t.readmeButton}
+        </a>
+        <p>{t.downloadNote}</p>
+      </div>
 
       <Pricing view={view} t={t} />
 
