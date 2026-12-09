@@ -7,7 +7,7 @@
 
 ## English
 
-Plugin Soko-kun is an independent, open registry of third-party plugins for OBS Studio. It is designed MCP-first, so AI coding agents such as Claude Code and Codex can search for plugins and register GitHub repositories directly. A read-only web catalog is also provided at https://soko-kun.allegromoltov.jp.
+Plugin Soko-kun is an independent, open registry of third-party plugins for OBS Studio. It is designed MCP-first, so AI coding agents such as Claude Code and Codex can search for plugins and register GitHub repositories directly. A read-only web catalog is also provided at https://soko-kun.a11v.dev.
 
 This project is an unofficial service that is not affiliated with the OBS Project or OBS Forums.
 
@@ -30,19 +30,21 @@ OBS Studio plugins are spread across GitHub repositories and forum threads, and 
 
 ### Usage
 
-Connect an MCP client to `https://soko-kun.allegromoltov.jp/mcp`.
+Connect an MCP client to `https://soko-kun.a11v.dev/mcp`.
 
 ```sh
 # Claude Code
-claude mcp add --transport http plugin-soko-kun https://soko-kun.allegromoltov.jp/mcp
+claude mcp add --transport http plugin-soko-kun https://soko-kun.a11v.dev/mcp
 
 # Codex
-codex mcp add plugin-soko-kun --url https://soko-kun.allegromoltov.jp/mcp
+codex mcp add plugin-soko-kun --url https://soko-kun.a11v.dev/mcp
 ```
+
+If you registered the old URL `https://soko-kun.allegromoltov.jp/mcp`, remove it with `claude mcp remove <name>` or `codex mcp remove <name>`, then add the new URL. With the old URL, signing in fails.
 
 Searching and viewing details work without signing in. To register a repository you administer, sign in with GitHub first: run `/mcp` in Claude Code, or `codex mcp login plugin-soko-kun` in Codex. Then ask, for example, "Register the OBS plugin in this GitHub repository". New releases are picked up automatically. Authors can ask, for example, "Check whether my plugin meets the listing conditions" before a release, and "Is the new release of my plugin listed?" after it.
 
-The listing conditions, the security policy, and how to report a problem are on the website: [About](https://soko-kun.allegromoltov.jp/about?lang=en), [Listing policy](https://soko-kun.allegromoltov.jp/policy?lang=en), [Submit a plugin](https://soko-kun.allegromoltov.jp/submit?lang=en), [Security and disclaimer](https://soko-kun.allegromoltov.jp/security?lang=en), [Report](https://soko-kun.allegromoltov.jp/report?lang=en).
+The listing conditions, the security policy, and how to report a problem are on the website: [About](https://soko-kun.a11v.dev/about?lang=en), [Listing policy](https://soko-kun.a11v.dev/policy?lang=en), [Submit a plugin](https://soko-kun.a11v.dev/submit?lang=en), [Security and disclaimer](https://soko-kun.a11v.dev/security?lang=en), [Report](https://soko-kun.a11v.dev/report?lang=en).
 
 To report a vulnerability in this service, use [private vulnerability reporting](https://github.com/AllegroMoltoV/plugin-soko-kun/security/advisories/new).
 
@@ -82,7 +84,7 @@ Anthropic Claude Code was used for almost the entire development of this service
 
 ## 日本語
 
-配信プラグイン倉庫くんは、OBS Studio 向けのサードパーティ製プラグインを検索・登録できる、独立したオープンなレジストリです。MCP を主な操作手段とし、Claude Code や Codex などの AI エージェントからプラグインを探したり、GitHub リポジトリを登録したりできます。閲覧専用の Web カタログを https://soko-kun.allegromoltov.jp で提供しています。
+配信プラグイン倉庫くんは、OBS Studio 向けのサードパーティ製プラグインを検索・登録できる、独立したオープンなレジストリです。MCP を主な操作手段とし、Claude Code や Codex などの AI エージェントからプラグインを探したり、GitHub リポジトリを登録したりできます。閲覧専用の Web カタログを https://soko-kun.a11v.dev で提供しています。
 
 本プロジェクトは OBS Project および OBS Forums と無関係の非公式サービスです。
 
@@ -105,19 +107,21 @@ OBS Studio のプラグインは GitHub のリポジトリやフォーラムの�
 
 ### 使い方
 
-MCP クライアントを `https://soko-kun.allegromoltov.jp/mcp` に接続します。
+MCP クライアントを `https://soko-kun.a11v.dev/mcp` に接続します。
 
 ```sh
 # Claude Code
-claude mcp add --transport http plugin-soko-kun https://soko-kun.allegromoltov.jp/mcp
+claude mcp add --transport http plugin-soko-kun https://soko-kun.a11v.dev/mcp
 
 # Codex
-codex mcp add plugin-soko-kun --url https://soko-kun.allegromoltov.jp/mcp
+codex mcp add plugin-soko-kun --url https://soko-kun.a11v.dev/mcp
 ```
+
+旧い URL `https://soko-kun.allegromoltov.jp/mcp` を登録している場合は、`claude mcp remove <名前>` か `codex mcp remove <名前>` で消してから、新しい URL を登録します。旧い URL のままではサインインできません。
 
 検索と詳細の取得は、サインインなしで使えます。自分が管理するリポジトリを登録するときは、先に GitHub でサインインします。Claude Code では `/mcp` を、Codex では `codex mcp login plugin-soko-kun` を実行します。そのうえで「この GitHub リポジトリの OBS プラグインを登録して」のように話しかけます。新しいリリースは自動で取り込みます。作者は、リリースの前に「このプラグインの掲載の条件を確かめて」、リリースのあとに「新しい版の掲載の状況を確かめて」のように話しかけて確かめられます。
 
-掲載の条件、セキュリティの方針、問題の通報の方法は Web サイトに記載しています。[配信プラグイン倉庫くんとは？](https://soko-kun.allegromoltov.jp/about)、[掲載ポリシー](https://soko-kun.allegromoltov.jp/policy)、[プラグインを登録する](https://soko-kun.allegromoltov.jp/submit)、[セキュリティと免責](https://soko-kun.allegromoltov.jp/security)、[通報](https://soko-kun.allegromoltov.jp/report) を参照してください。
+掲載の条件、セキュリティの方針、問題の通報の方法は Web サイトに記載しています。[配信プラグイン倉庫くんとは？](https://soko-kun.a11v.dev/about)、[掲載ポリシー](https://soko-kun.a11v.dev/policy)、[プラグインを登録する](https://soko-kun.a11v.dev/submit)、[セキュリティと免責](https://soko-kun.a11v.dev/security)、[通報](https://soko-kun.a11v.dev/report) を参照してください。
 
 本サービスの脆弱性は、[Private vulnerability reporting](https://github.com/AllegroMoltoV/plugin-soko-kun/security/advisories/new) で報告してください。
 

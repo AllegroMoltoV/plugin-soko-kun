@@ -68,7 +68,7 @@ sequenceDiagram
     {
       "id": "allegromoltov/simple-mosaic",
       "githubUrl": "https://github.com/AllegroMoltoV/simple-mosaic",
-      "detailUrl": "https://soko-kun.allegromoltov.jp/plugins/allegromoltov/simple-mosaic",
+      "detailUrl": "https://soko-kun.a11v.dev/plugins/allegromoltov/simple-mosaic",
       "publicStatus": "listed",
       "listedVersion": "v1.0.1",
       "versions": [

@@ -2,7 +2,7 @@
 
 Criteria document: https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md
 
-Plugin Soko-kun (配信プラグイン倉庫くん, https://soko-kun.allegromoltov.jp) is a registry of OBS Studio plugins that AI agents use through MCP. The author registers the repository once. After that, Plugin Soko-kun picks up each new GitHub release by itself, checks it, and lists it if it passes. The current conditions are on the submit page: https://soko-kun.allegromoltov.jp/submit?lang=en
+Plugin Soko-kun (配信プラグイン倉庫くん, https://soko-kun.a11v.dev) is a registry of OBS Studio plugins that AI agents use through MCP. The author registers the repository once. After that, Plugin Soko-kun picks up each new GitHub release by itself, checks it, and lists it if it passes. The current conditions are on the submit page: https://soko-kun.a11v.dev/submit?lang=en
 
 ## What listing means for the author
 
@@ -15,8 +15,10 @@ If the author wants to sell the files only, or to restrict commercial use, stop 
 ## Connect and sign in
 
 ```sh
-claude mcp add --transport http plugin-soko-kun https://soko-kun.allegromoltov.jp/mcp
+claude mcp add --transport http plugin-soko-kun https://soko-kun.a11v.dev/mcp
 ```
+
+If the author registered the old URL `https://soko-kun.allegromoltov.jp/mcp`, run `claude mcp remove <name>` first and add the new URL. With the old URL, signing in fails.
 
 Searching and reading details work without signing in. `submit_plugin` and `list_my_plugins` need a GitHub sign-in: the author runs `/mcp` in Claude Code and chooses `plugin-soko-kun`. The author must have admin permission on the repository. Plugin Soko-kun never gets write access to the repository.
 
@@ -127,11 +129,11 @@ While a new version is being checked or held, the previously listed version stay
 
 ## Updating and withdrawing
 
-Publish a new release to update the listing. To withdraw, make the repository private or delete it, or follow the steps on https://soko-kun.allegromoltov.jp/report?lang=en .
+Publish a new release to update the listing. To withdraw, make the repository private or delete it, or follow the steps on https://soko-kun.a11v.dev/report?lang=en .
 
 ## Renaming or transferring the repository
 
-The author's steps are on https://soko-kun.allegromoltov.jp/submit?lang=en#rename . In short:
+The author's steps are on https://soko-kun.a11v.dev/submit?lang=en#rename . In short:
 
 - Plugin Soko-kun follows the repository by its GitHub ID. Renaming needs no action. The listing moves to the new name within 15 minutes, and links and MCP calls with the old id keep working.
 - Do not create another repository with the old name. Plugin Soko-kun keeps the old name for the renamed plugin and refuses to register another repository under it (`name_reserved`).
