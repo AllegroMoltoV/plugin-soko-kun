@@ -18,6 +18,8 @@ If the author wants to sell the files only, or to restrict commercial use, stop 
 claude mcp add --transport http plugin-soko-kun https://soko-kun.a11v.dev/mcp
 ```
 
+If the author registered the old URL `https://soko-kun.allegromoltov.jp/mcp`, run `claude mcp remove <name>` first and add the new URL. With the old URL, signing in fails.
+
 Searching and reading details work without signing in. `submit_plugin` and `list_my_plugins` need a GitHub sign-in: the author runs `/mcp` in Claude Code and chooses `plugin-soko-kun`. The author must have admin permission on the repository. Plugin Soko-kun never gets write access to the repository.
 
 ## Conditions to meet
