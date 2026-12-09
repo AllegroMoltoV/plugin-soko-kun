@@ -18,7 +18,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # curl -fsS は転送を追わないため、転送の無い新しいドメインへ直接送る。受け口はホストを見ずに処理する。
+  # 受け口 (/internal/attestations/*) は旧いドメインでも転送しないが、旧いドメインを外した後も届くよう、新しいドメインへ直接送る。
+  # 受け口はホストを見ずに処理する。
   SOKO_KUN_ORIGIN: https://soko-kun.a11v.dev
   # 通信の検出で第三者のソースを取り出すときに残す、ディスクの空き (3 GiB)。姉妹版と同じ値。
   MIN_FREE_BYTES: '3221225472'
