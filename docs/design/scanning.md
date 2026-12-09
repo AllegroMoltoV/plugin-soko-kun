@@ -100,7 +100,7 @@ Cron Trigger は `*/15 * * * *` で、15 分ごとに起動します。1 回の�
 
 外部呼び出しは、同期の間に取り分けません。新しい版の検査の間の取り分けと合わせると、照会が多い起動で新しい版の検査が始まらなくなるためです。そのため、順序 5 が外部呼び出しの残りを先に使い、順序 6 と 7 は残りが無ければ例外にせず次の起動へ回します。プラグインが 200 件ほどになると、UTC の日付が変わってから 6〜10 時間ほど、順序 5 が外部呼び出しを使い切り、翻訳と表示用の画像の作成がほとんど進まない計算です。そのあいだ、画面は原文の概要と元の画像を表示します。
 
-1 件の処理の外部呼び出しの件数 (`RELEASE_CHECK_COST`、`REVIEW_FILES_COST`、`SYNC_COST`) を変えるときは、この表と、`test/domain/cron.test.ts` の「新しい版の検査と同期の優先」のテストを直してください。2026-11-15 に、`RELEASE_CHECK_COST` を上げたことで、同期の後に検査の分が残らず検査が始まらない不具合が起きました。順序 4〜7 の段を足すときや、段の D1 のクエリの件数を変えるときは、`POST_SYNC_QUERIES` と、同じファイルの「後段の 4 段が D1 を最も多く使う流れ」のテストを直してください。同期 1 件の D1 のクエリの件数を変えるときは、`SYNC_QUERIES` を直してください。`SYNC_QUERIES` が実際の最大数より小さいと、同期が取り分けに食い込み、順序 4〜7 が予算切れで飛びます。
+1 件の処理の外部呼び出しの件数 (`RELEASE_CHECK_COST`、`REVIEW_FILES_COST`、`SYNC_COST`) を変えるときは、この表と、`test/domain/cron.test.ts` の「新しい版の検査と同期の優先」のテストを直してください。2026-11-15 に、`RELEASE_CHECK_COST` を上げたことで、同期の後に検査の分が残らず検査が始まらない不具合が起きました。順序 4〜7 の段を足すときや、段の D1 のクエリの件数を変えるときは、`POST_SYNC_QUERIES` と、同じファイルの「後段の 4 段が D1 を最も多く使う流れ」のテストを直してください。同期 1 件の D1 のクエリの件数を変えるときは、`SYNC_QUERIES` を直してください。`SYNC_QUERIES` が実際の最大数より小さいと、同期の途中で取り分けの手前の上限に当たって予算切れの例外になり、順序 4〜7 が飛びます。
 
 ### 照会の対象
 
@@ -349,7 +349,7 @@ MalwareBazaar の `not_found` は確定として扱い、掲載を止めませ�
 
 ## 1 回の起動の予算
 
-本サービスは、1 回の起動に次の予算を設けます。予算は `src/budget.ts` の `Budget` で数えます。Cloudflare のアカウントは Workers Paid ですが ([ADR 0017](../decisions/0017-continue-workers-paid.md))、予算は Paid の上限に合わせて広げません。GitHub のレート制限と費用を抑えるためです。Workers の上限は公式の文書 [Workers の上限](https://developers.cloudflare.com/workers/platform/limits/) を参照してください。
+本サービスは、1 回の起動に次の予算を設けます。予算は `src/budget.ts` の `Budget` で数えます。Cloudflare のアカウントは Workers Paid ですが ([ADR 0017](../decisions/0017-continue-workers-paid.md))、予算は Paid の上限に合わせて広げません。外部呼び出しの予算は、GitHub のレート制限と費用を抑える役目も持つためです。Workers の上限は公式の文書 [Workers の上限](https://developers.cloudflare.com/workers/platform/limits/) を参照してください。
 
 | 対象 | 本サービスの予算 |
 | --- | --- |

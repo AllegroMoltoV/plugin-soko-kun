@@ -15,6 +15,7 @@ import {
   runSync,
   SYNC_COST,
   SYNC_OUTAGE_FAILURES,
+  SYNC_QUERIES,
 } from '../../src/domain/cron';
 import { RELEASE_CHECK_COST, runReleaseChecks } from '../../src/domain/release-checks';
 import { MAX_SCAN_ATTEMPTS } from '../../src/domain/status';
@@ -451,7 +452,10 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
     expect(report.stoppedBy).toBeUndefined();
     // docs/design/scanning.md の、変化の無いプラグインだけの起動で同期できる件数。
     expect(report.synced).toBe(13);
+    // 同期の間は後の段の分を、新しい版の検査の間はさらに同期の最初の読み込みと同期 1 件の分を取り分ける。
+    // 検査の間の分は、今の検査が D1 を 4 件しか使わないため、結果だけでは不足を見逃す。
     expect(budget.reservedQueries).toContain(FINAL_QUERIES + POST_SYNC_QUERIES);
+    expect(budget.reservedQueries).toContain(FINAL_QUERIES + 1 + SYNC_QUERIES + POST_SYNC_QUERIES);
   });
 
   // 取り分けの件数を、後段の 4 段が D1 を最も多く使う流れと結び付ける。段を足したときや、段の D1 の件数を変えたときに、
