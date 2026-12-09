@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Budget } from '../../src/budget';
 import {
   type CronReport,
+  FINAL_QUERIES,
   FINAL_RESERVE,
   MALWAREBAZAAR_PER_RUN,
   POST_SYNC_QUERIES,
@@ -432,13 +433,25 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
     ),
   ];
 
+  // runCron が同期の間に取り分ける件数を記録する。下のテストで、取り分けの件数を POST_SYNC_QUERIES と結び付けるため。
+  // 変化の無い同期は 1 件で D1 を 2 件ずつ使い端数が残るため、取り分けを 1〜2 件減らしても予算切れにならず、結果だけでは見逃す。
+  class RecordingBudget extends Budget {
+    readonly reservedQueries: number[] = [];
+    override reserve(subrequests: number, d1Queries: number): void {
+      this.reservedQueries.push(d1Queries);
+      super.reserve(subrequests, d1Queries);
+    }
+  }
+
   it.each([16, 20])('掲載のプラグインが %i 件で変化が無くても、同期の後の段で予算切れにならない', async (count) => {
     await seedUnchangedPlugins(count);
     network.use(...unchangedHandlers());
-    const report = await runCron(withAi());
+    const budget = new RecordingBudget();
+    const report = await runCron(withAi(), budget);
     expect(report.stoppedBy).toBeUndefined();
-    expect(report.synced).toBeGreaterThan(0);
-    expect(report.d1Queries).toBeLessThanOrEqual(45);
+    // docs/design/scanning.md の、変化の無いプラグインだけの起動で同期できる件数。
+    expect(report.synced).toBe(13);
+    expect(budget.reservedQueries).toContain(FINAL_QUERIES + POST_SYNC_QUERIES);
   });
 
   // 取り分けの件数を、後段の 4 段が D1 を最も多く使う流れと結び付ける。段を足したときや、段の D1 の件数を変えたときに、
