@@ -1,6 +1,6 @@
 # Soko-kun Plugin Dev
 
-A Claude Code plugin with one skill, `streaming-plugin-dev`, for building an OBS Studio plugin and listing it on [Plugin Soko-kun](https://soko-kun.allegromoltov.jp/?lang=en), a free, unofficial catalog of OBS Studio plugins.
+A Claude Code plugin with one skill, `streaming-plugin-dev`, for building an OBS Studio plugin and listing it on [Plugin Soko-kun](https://soko-kun.a11v.dev/?lang=en), a free, unofficial catalog of OBS Studio plugins.
 
 ## What the skill does
 
@@ -24,7 +24,7 @@ claude plugin marketplace add AllegroMoltoV/plugin-soko-kun
 claude plugin install soko-kun-plugin-dev@plugin-soko-kun
 ```
 
-You can also ask Claude Code to read https://soko-kun.allegromoltov.jp and build and publish an OBS Studio plugin. The site explains how to install this plugin.
+You can also ask Claude Code to read https://soko-kun.a11v.dev and build and publish an OBS Studio plugin. The site explains how to install this plugin.
 
 ## Network access
 
@@ -36,7 +36,7 @@ When Claude Code follows the skill on your computer, it may access these service
 | --- | --- |
 | GitHub (github.com and its subdomains, githubusercontent.com) through `git` and `gh` | Creating the plugin repository, pushing, running GitHub Actions, publishing releases, downloading release files, verifying attestations, and reading the official template and the review criteria |
 | The obsproject repositories on GitHub (obs-plugintemplate, obs-studio, obs-deps) | Downloading the template, the OBS Studio source, and its prebuilt dependencies for local builds, as the official template does |
-| Plugin Soko-kun MCP server (https://soko-kun.allegromoltov.jp/mcp) | Checking the repository against the listing conditions and submitting the plugin, after the author signs in with GitHub |
+| Plugin Soko-kun MCP server (https://soko-kun.a11v.dev/mcp) | Checking the repository against the listing conditions and submitting the plugin, after the author signs in with GitHub |
 | Sigstore public-good instance (sigstore.dev) through `gh attestation verify` | Verifying the build provenance attestations of the released files |
 | PyPI (pypi.org, files.pythonhosted.org) | Installing gersemi 0.21.0 for the template's format check |
 | obsproject.com | Reading the OBS Forums Resource and IP Policy, which the skill cites for naming |

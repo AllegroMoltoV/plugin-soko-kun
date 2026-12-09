@@ -169,7 +169,7 @@ obs-plugintemplate を元にしたプラグインは、リポジトリの直下�
 | 項目 | 規則 |
 | --- | --- |
 | 対象 | 保存済みの説明の画像のうち、表示用の画像が無いものと、元の画像の blob の SHA が変わったもの |
-| 変換 | Cloudflare の画像の変換 (`allegromoltov.jp` のゾーンで有効、元の画像はこのゾーンに限る) を `/cdn-cgi/image/anim=false,format=webp,quality=80,width=1280/plugins/<owner>/<repo>/image?v=<blob の SHA>` で呼ぶ。`Accept` に `image/webp` を付ける。付けないと PNG が返る。アニメーションの GIF は最初のコマだけの静止画になる |
+| 変換 | Cloudflare の画像の変換を、Worker の `fetch` の `cf.image` (`anim: false`、`format: webp`、`quality: 80`、`width: 1280`、`fit: scale-down`) で呼ぶ。元の画像は、自分の配信の `<ORIGIN>/plugins/<owner>/<repo>/image?v=<blob の SHA>` から取らせる。`cf.image` はゾーンでの有効化を要しない。`Accept` に `image/webp` を付ける。付けないと PNG が返る。アニメーションの GIF は最初のコマだけの静止画になる |
 | 確認 | 応答が先頭のバイト列で WebP と判定でき、幅と高さが読めるものだけを保存する |
 | 件数 | 1 回の起動で 2 件まで。外部呼び出しの予算から 1 件ずつ引く |
 | 失敗 | 保存せず、次回の起動で作り直す。月 5,000 件の無料枠を超えた場合も同じ。表示用の画像が無いあいだ、詳細ページは元の画像の代わりを表示する (画面構成を参照) |
