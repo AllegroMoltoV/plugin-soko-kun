@@ -48,7 +48,7 @@ MCP サーバーの一覧サイトの Glama (https://glama.ai) には、本サ�
 
 | 掲載 | URL | 内容 |
 | --- | --- | --- |
-| コネクター | https://glama.ai/mcp/connectors/jp.allegromoltov.soko-kun/plugin-soko-kun | 本番のエンドポイントに接続して確かめた掲載。所有は DNS の TXT レコード `_glama-claim.soko-kun.allegromoltov.jp` で示している |
+| コネクター | https://glama.ai/mcp/connectors/jp.allegromoltov.soko-kun/plugin-soko-kun | 本番のエンドポイントに接続して確かめた掲載。所有は DNS の TXT レコード `_glama-claim.soko-kun.a11v.dev` で示している。Glama は毎日このレコードを確かめ直すため、消さない |
 | サーバー | https://glama.ai/mcp/servers/AllegroMoltoV/plugin-soko-kun | Glama が GitHub のリポジトリから作った掲載。コネクターへ案内される |
 
 リポジトリの直下の `glama.json` は、サーバーの掲載の保守者を示すファイルです。`maintainers` に `AllegroMoltoV` を書きます。
