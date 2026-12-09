@@ -140,6 +140,10 @@ export const DISPATCH_RESERVE = 1;
 // 定期処理の最後の 2 つ (証明の検証のワークフローの起動と、管理者の確認待ちの通知) に取り分ける外部呼び出しと D1 のクエリ。
 export const FINAL_RESERVE = DISPATCH_RESERVE + NOTIFY_RESERVE;
 const FINAL_QUERIES = DISPATCH_RESERVE + NOTIFY_QUERIES;
+// 同期の後の 4 段が 1 回の起動で使う D1 のクエリの最大数: 掲載の記録 3 (INSERT、読み込み、batch)、ダウンロード数の記録 2
+// (読み込み、batch)、翻訳 2 (読み込み、batch)、プレビュー 2 (読み込み、batch)。段を足すときや、段の D1 の件数を変えるときは
+// この値と、test/domain/cron.test.ts の「後段の 4 段が D1 を最も多く使う流れ」のテストを直す。
+export const POST_SYNC_QUERIES = 3 + 2 + 2 + 2;
 
 async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: SyncRow): Promise<void> {
   const timestamp = now();
@@ -669,8 +673,12 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
       else if (error instanceof GitHubError) report.releaseChecksSkipped = `github_${error.kind}`;
       else throw error;
     }
-    budget.reserve(FINAL_RESERVE, FINAL_QUERIES);
+    // 同期の量はプラグインの数に比例するため、同期の間は後段の D1 の分も取り分け、プラグインが増えても後段が毎回動くようにする。
+    // 同期は 1 件ごとに SYNC_QUERIES の残りを確かめてから入るため、取り分けに食い込まない。外部呼び出しは取り分けない。
+    // 検査の間の取り分けと合わせると、照会が多い起動で新しい版の検査が始まらなくなるため (sd0 と同じ型の退行)。
+    budget.reserve(FINAL_RESERVE, FINAL_QUERIES + POST_SYNC_QUERIES);
     await runSync(env, budget, report);
+    budget.reserve(FINAL_RESERVE, FINAL_QUERIES);
     await recordListings(env, budget);
     // レート制限では記録を止める。GitHub 全体の障害で同期が止まった起動でも記録を行う。失敗したプラグインは記録せずに次へ進む
     // だけのため、恒常的に失敗するリポジトリが同期の順で並んで同期が止まったときに、記録と README の照合が止まり続けないようにする。
