@@ -48,8 +48,10 @@ MCP サーバーの一覧サイトの Glama (https://glama.ai) には、本サ�
 
 | 掲載 | URL | 内容 |
 | --- | --- | --- |
-| コネクター | https://glama.ai/mcp/connectors/jp.allegromoltov.soko-kun/plugin-soko-kun | 本番のエンドポイントに接続して確かめた掲載。所有は DNS の TXT レコード `_glama-claim.soko-kun.a11v.dev` で示している。Glama は毎日このレコードを確かめ直すため、消さない |
+| コネクター | https://glama.ai/mcp/connectors/io.github.AllegroMoltoV/plugin-soko-kun | MCP Registry の掲載から Glama が作り、本番のエンドポイントに接続して確かめた掲載。所有の確認に使う DNS の TXT レコード `_glama-claim.soko-kun.a11v.dev` を置いている。Glama は毎日このレコードを確かめ直すため、消さない |
 | サーバー | https://glama.ai/mcp/servers/AllegroMoltoV/plugin-soko-kun | Glama が GitHub のリポジトリから作った掲載。コネクターへ案内される |
+
+Glama は、MCP Registry の掲載と同じ URL を持つ別のコネクターを、重複として自動で非推奨にします。そのため、コネクターを別に作らず、Registry の掲載から作られたこのコネクターに Publisher の項目を入れます。
 
 リポジトリの直下の `glama.json` は、サーバーの掲載の保守者を示すファイルです。`maintainers` に `AllegroMoltoV` を書きます。
 
