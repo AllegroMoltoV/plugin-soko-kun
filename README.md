@@ -40,7 +40,7 @@ claude mcp add --transport http plugin-soko-kun https://soko-kun.a11v.dev/mcp
 codex mcp add plugin-soko-kun --url https://soko-kun.a11v.dev/mcp
 ```
 
-If you registered the old URL `https://soko-kun.allegromoltov.jp/mcp`, remove it first (`claude mcp remove <name>` or `codex mcp remove <name>`) and add the new URL. With the old URL, signing in fails.
+If you registered the old URL `https://soko-kun.allegromoltov.jp/mcp`, remove it with `claude mcp remove <name>` or `codex mcp remove <name>`, then add the new URL. With the old URL, signing in fails.
 
 Searching and viewing details work without signing in. To register a repository you administer, sign in with GitHub first: run `/mcp` in Claude Code, or `codex mcp login plugin-soko-kun` in Codex. Then ask, for example, "Register the OBS plugin in this GitHub repository". New releases are picked up automatically. Authors can ask, for example, "Check whether my plugin meets the listing conditions" before a release, and "Is the new release of my plugin listed?" after it.
 
@@ -117,7 +117,7 @@ claude mcp add --transport http plugin-soko-kun https://soko-kun.a11v.dev/mcp
 codex mcp add plugin-soko-kun --url https://soko-kun.a11v.dev/mcp
 ```
 
-旧い URL `https://soko-kun.allegromoltov.jp/mcp` を登録している場合は、先に消してから (`claude mcp remove <名前>` か `codex mcp remove <名前>`) 新しい URL を登録します。旧い URL のままではサインインできません。
+旧い URL `https://soko-kun.allegromoltov.jp/mcp` を登録している場合は、`claude mcp remove <名前>` か `codex mcp remove <名前>` で消してから、新しい URL を登録します。旧い URL のままではサインインできません。
 
 検索と詳細の取得は、サインインなしで使えます。自分が管理するリポジトリを登録するときは、先に GitHub でサインインします。Claude Code では `/mcp` を、Codex では `codex mcp login plugin-soko-kun` を実行します。そのうえで「この GitHub リポジトリの OBS プラグインを登録して」のように話しかけます。新しいリリースは自動で取り込みます。作者は、リリースの前に「このプラグインの掲載の条件を確かめて」、リリースのあとに「新しい版の掲載の状況を確かめて」のように話しかけて確かめられます。
 
