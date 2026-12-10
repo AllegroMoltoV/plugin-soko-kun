@@ -82,6 +82,10 @@ For local development, see [docs/operations/local-development.md](docs/operation
 
 Anthropic Claude Code was used for almost the entire development of this service, including research, source code, Cloudflare configuration, tests, and documentation. OpenAI Codex was used to verify sign-in and submission from Codex. The author decided the requirements and design policies, reviewed the web pages and documents, and approved each deployment and external operation one by one. The author did not perform a rigorous line-by-line human review of the source code. The Claude Code skill for plugin authors was also written with Claude Code, from the author's records of building OBS Studio plugins.
 
+### Acknowledgements
+
+Thanks to Kaito Udagawa (umireon), whose public writings on OBS plugin development are the starting point of our review criteria. See [Sources of the criteria](docs/design/review-criteria.md#基準の出典).
+
 ## 日本語
 
 配信プラグイン倉庫くんは、OBS Studio 向けのサードパーティ製プラグインを検索・登録できる、独立したオープンなレジストリです。MCP を主な操作手段とし、Claude Code や Codex などの AI エージェントからプラグインを探したり、GitHub リポジトリを登録したりできます。閲覧専用の Web カタログを https://soko-kun.a11v.dev で提供しています。
@@ -158,6 +162,10 @@ Claude Code のセッションの中では、`/plugin marketplace add AllegroMol
 ### AI 利用開示
 
 本サービスの開発では、調査、ソースコード、Cloudflare の設定、テスト、文書を含むほぼすべての工程で Anthropic Claude Code を使用しました。Codex からのサインインと登録の確認には OpenAI Codex を使用しました。要件と設計の方針は作者が決めました。作者は Web の画面と文書を確認し、配備と外部への操作を 1 回ずつ承認しました。ソースコードを 1 行ずつ読む厳密な人間のレビューは行っていません。プラグインの作者向けの Claude Code のスキルも、作者が OBS Studio のプラグインを作った記録をもとに、Claude Code で書きました。
+
+### 謝辞
+
+審査の基準は、宇田川海斗さん (umireon) が OBS のプラグイン開発について公開している資料を出発点にしています。知見を公開してくださっていることに感謝します。出典は [審査の基準](docs/design/review-criteria.md#基準の出典) にまとめています。
 
 ## 更新履歴
 
