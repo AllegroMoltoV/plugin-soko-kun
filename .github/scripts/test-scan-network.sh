@@ -3,8 +3,10 @@
 # 使い方: test-scan-network.sh
 set -euo pipefail
 
-# 別のディレクトリへ移ってから呼ぶテストがあるため、絶対パスにする。
-script="$(cd "$(dirname "$0")" && pwd)/scan-network.sh"
+# 別のディレクトリへ移ってから呼ぶテストがあるため、絶対パスにする。CDPATH が export されていると cd が移った先を
+# 標準出力に書き、パスが壊れるため、テストの全体で外す。CDPATH のテストは、呼び出しごとに環境変数で渡す。
+unset CDPATH
+script="$(cd -- "$(dirname -- "$0")" && pwd)/scan-network.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 mkdir -p "${work}/src" "${work}/bin"
