@@ -31,13 +31,21 @@ patterns=(
 # 行の文字列の切り出し (${text:0:160}) を文字単位のまま保つ。
 # ツリーの全体は、全パターンで候補のファイルを探す 1 回だけ読み、パターンごとの照合は候補のファイルだけに当てる。
 # grep の失敗 (終了コード 2 以上) は、当たり 0 件として扱わずにスクリプトを失敗させる。失敗を 0 件にすると、作者は grep を
-# 失敗させるだけで通信の検出を逃れられる。スクリプトが失敗すると、verify.yaml はその版を error として送る。
-work="$(mktemp -d)"
-trap 'rm -rf "${work}"' EXIT
+# 失敗させるだけで通信の検出を逃れられる。失敗したときは標準出力に何も書かない。verify.yaml は終了コードを捨て、標準出力を
+# JSON として読めない版を error として送る。
 fail() {
   echo "scan-network.sh: $1" >&2
   exit 1
 }
+# 引数が空だと cd "" が何もせずに成功し、現在のディレクトリを探してしまう。
+[ -n "${dir}" ] || fail "the source directory is empty"
+# CDPATH が export されていると、相対パスへの cd が別のディレクトリへ移り、移った先を標準出力に書いて JSON を壊す。
+unset CDPATH
+# 作業ディレクトリは絶対パスにする。TMPDIR が相対パスだと、探すディレクトリへ移った後に作業ディレクトリが別の場所を指し、
+# 候補の書き出しの失敗が一致なし (終了コード 1) として通って、当たり 0 件の成功になる。
+work="$(mktemp -d)"
+trap 'rm -rf "${work}"' EXIT
+work="$(cd -- "${work}" && pwd)"
 
 expressions=()
 for entry in "${patterns[@]}"; do
@@ -46,7 +54,7 @@ done
 # 探すディレクトリへ移り、候補をそこからの相対パスで扱う。絶対パスで grep に渡すと、git がリポジトリの中で書き出せた
 # 長いパスのファイルでも、前に付く作業ディレクトリの分でパスの上限 (PATH_MAX、4096 バイト) を超え、grep が開けない。
 # GNU grep の -r は、ファイルを指定しないと現在のディレクトリを探し、名前に ./ を付けない。
-cd "${dir}"
+cd -- "${dir}"
 status=0
 LC_ALL=C grep -rlIEZ --exclude-dir=.git "${expressions[@]}" > "${work}/candidates" || status=$?
 [ "${status}" -le 1 ] || fail "grep failed while listing candidates (exit ${status})"

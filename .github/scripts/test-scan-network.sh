@@ -3,7 +3,8 @@
 # 使い方: test-scan-network.sh
 set -euo pipefail
 
-script="$(dirname "$0")/scan-network.sh"
+# 別のディレクトリへ移ってから呼ぶテストがあるため、絶対パスにする。
+script="$(cd "$(dirname "$0")" && pwd)/scan-network.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 mkdir -p "${work}/src" "${work}/bin"
@@ -58,6 +59,35 @@ expect_grep_failure() {
 # 候補のファイルを探す grep (-rlIEZ) と、xargs で包んだパターンごとの照合の grep (-nHIEZ)。
 expect_grep_failure -rlIEZ 'grep failed while listing candidates (exit 2)'
 expect_grep_failure -nHIEZ 'grep failed while matching'
+
+# 引数が空のとき、cd "" が何もせずに成功して現在のディレクトリを探さず、スクリプトが失敗すること。
+status=0
+(cd "${work}/src" && bash "${script}" "") > "${work}/stdout" 2> "${work}/stderr" || status=$?
+if [ "${status}" -eq 0 ] || [ -s "${work}/stdout" ]; then
+  echo "scan-network.sh (empty argument): expected a non-zero exit and empty stdout, got exit ${status}: $(cat "${work}/stdout")" >&2
+  exit 1
+fi
+
+# src を探した結果。TMPDIR と CDPATH のテストで、探したディレクトリが正しいことを確かめる。
+expected_src='[{"file":"a:null:b.cpp","line":1,"api":"libcurl"},{"file":"a:x:b.cpp","line":1,"api":"libcurl"},{"file":"legacy.cpp","line":1,"api":"libcurl"}]'
+# TMPDIR が相対パスのとき。作業ディレクトリが相対パスのままだと、探すディレクトリへ移った後に候補を書き出せず、当たり 0 件の成功になる。
+mkdir -p "${work}/relative-tmp"
+result="$(cd "${work}" && TMPDIR=relative-tmp bash "${script}" "${work}/src")"
+actual="$(jq -c '[.hits[] | {file, line, api}]' <<< "${result}" 2>&1)" || true
+if [ "${actual}" != "${expected_src}" ]; then
+  echo "scan-network.sh (relative TMPDIR): expected ${expected_src}, got ${actual}" >&2
+  exit 1
+fi
+# CDPATH が export されていて、引数が相対パスのとき。cd が CDPATH の先の同じ名前のディレクトリへ移ると、別のソースを探し、
+# 移った先を標準出力に書いて JSON を壊す。
+mkdir -p "${work}/decoy/src"
+printf 'WinHttpOpen();\n' > "${work}/decoy/src/decoy.cpp"
+result="$(cd "${work}" && CDPATH="${work}/decoy" bash "${script}" src)"
+actual="$(jq -c '[.hits[] | {file, line, api}]' <<< "${result}" 2>&1)" || true
+if [ "${actual}" != "${expected_src}" ]; then
+  echo "scan-network.sh (CDPATH): expected ${expected_src}, got ${actual}" >&2
+  exit 1
+fi
 
 # 候補のパスの合計が引数の上限 (ARG_MAX) を超える場面。候補を grep のコマンドラインに並べると、grep を起動できず、
 # 当たり 0 件として通信の検出を逃れられる。約 3,800 バイトのパスのファイルを、合計が ARG_MAX を超える数だけ置く。
