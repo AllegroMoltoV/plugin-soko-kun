@@ -80,7 +80,7 @@ For local development, see [docs/operations/local-development.md](docs/operation
 
 ### AI disclosure
 
-Anthropic Claude Code was used for almost the entire development of this service, including research, source code, Cloudflare configuration, tests, and documentation. OpenAI Codex was used to verify sign-in and submission from Codex. The author decided the requirements and design policies, reviewed the web pages and documents, and approved each deployment and external operation one by one. The author did not perform a rigorous line-by-line human review of the source code. The Claude Code skill for plugin authors was also written with Claude Code, from the author's records of building OBS Studio plugins.
+This service and the skill for plugin authors were developed almost entirely with Anthropic Claude Code. OpenAI Codex was used to verify that the service works from Codex. The skill is based on the author's records of building OBS Studio plugins. The author decides the requirements and design policies and reviews the web pages and documents. Merges, deployments, and releases go through an independent review by a separate Claude Code agent.
 
 ### Acknowledgements
 
@@ -161,7 +161,7 @@ Claude Code のセッションの中では、`/plugin marketplace add AllegroMol
 
 ### AI 利用開示
 
-本サービスの開発では、調査、ソースコード、Cloudflare の設定、テスト、文書を含むほぼすべての工程で Anthropic Claude Code を使用しました。Codex からのサインインと登録の確認には OpenAI Codex を使用しました。要件と設計の方針は作者が決めました。作者は Web の画面と文書を確認し、配備と外部への操作を 1 回ずつ承認しました。ソースコードを 1 行ずつ読む厳密な人間のレビューは行っていません。プラグインの作者向けの Claude Code のスキルも、作者が OBS Studio のプラグインを作った記録をもとに、Claude Code で書きました。
+本サービスと作者向けのスキルは、ほぼすべての工程を Anthropic Claude Code で開発しました。Codex からの利用の確認には、OpenAI Codex を使用しました。スキルは、作者が OBS Studio のプラグインを作った記録をもとにしています。作者は要件と設計の方針を決め、Web の画面と文書を確認しています。マージ・配備・リリースは、別の Claude Code のエージェントによる独立したレビューを経て行います。
 
 ### 謝辞
 
