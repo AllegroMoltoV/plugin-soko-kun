@@ -21,21 +21,33 @@ function osFromName(name: string): Os | null {
   return null;
 }
 
+const SOURCE_WORD = /(^|[^a-z])(source|src)([^a-z]|$)/;
+const VERSION = /(^|[^a-z0-9])v?\d+(\.\d+)+/;
+
 // ソースの一式。OS を推定せず、ダウンロードボタンにもしない。OBS のプラグインのテンプレートは *-source.tar.xz を出す。
-// 拡張子の直前の語が source か src の名前 (*-source.tar.xz、*.src.rpm) と、区切られた source か src を含み OS の語の無い名前
-// (*-source-with-dependencies.tar.gz、Beauti-Source-0.11.2.zip) をソースとする。名前に source か src を含むプラグインの本体
-// (obs-src-switcher-1.0-windows.zip、source-clone-0.2.3-windows.zip など) は OS の語を持つため、ソースにしない。
+// プラグインの名前に source や src を含む本体 (obs-src-switcher-1.0-windows.zip、source-clone-0.2.3-windows.zip など) を
+// ソースにしないよう、名前の中の位置と、OS を示す語や拡張子の有無で判定する。
 export function isSourceAsset(assetName: string): boolean {
   const name = assetName.toLowerCase();
+  // 拡張子の直前の語が source か src (*-source.tar.xz、*.src.rpm)。
   if (/(^|[^a-z])(source|src)(\.[a-z0-9]+)*$/.test(name)) return true;
-  return /(^|[^a-z])(source|src)([^a-z]|$)/.test(name) && osFromName(name) === null;
+  // 版の番号より後ろに source か src の語がある (win-capture-audio-2.2.3-source-with-dependencies.tar.gz)。
+  const version = VERSION.exec(name);
+  if (version && SOURCE_WORD.test(name.slice(version.index + version[0].length))) return true;
+  // source か src の語があり、OS を示す語も拡張子も無い (Beauti-Source-0.11.2.zip)。
+  return SOURCE_WORD.test(name) && osFromName(name) === null;
 }
 
 // デバッグ用のシンボルの配布物。OBS のプラグインのテンプレートは *-dbgsym.ddeb と macOS の *-dSYMs.tar.xz を出す。
+// Windows の PDB は、*.pdb のほかに *-pdb.zip のような書庫でも配られる。
 // 名前に debug を含むプラグインの本体を除かないよう、-debug のような語の境界では判定しない。
 export function isDebugAsset(assetName: string): boolean {
   const name = assetName.toLowerCase();
-  return /dbgsym|debuginfo|debugsource|dsym/.test(name) || /\.(ddeb|pdb)$/.test(name);
+  return (
+    /dbgsym|debuginfo|debugsource|dsym/.test(name) ||
+    /\.(ddeb|pdb)$/.test(name) ||
+    /(^|[^a-z])pdbs?([^a-z]|$)/.test(name)
+  );
 }
 
 export type AssetKind = 'plugin' | 'debug' | 'source';

@@ -53,6 +53,16 @@ describe('downloadChoices', () => {
       ['windows', 'obs-src-switcher-1.0-windows.zip'],
     ]);
   });
+
+  it('名前に OS の語を含むソースの一式と Windows の PDB の書庫を選ばず、本体を選ぶ', () => {
+    expect(
+      pick([
+        'win-capture-audio-2.2.3-source-with-dependencies.tar.gz',
+        'win-capture-audio-2.2.3-windows-x64-pdb.zip',
+        'win-capture-audio-2.2.3-windows-x64.zip',
+      ]),
+    ).toEqual([['windows', 'win-capture-audio-2.2.3-windows-x64.zip']]);
+  });
 });
 
 describe('assetKind', () => {
@@ -60,12 +70,16 @@ describe('assetKind', () => {
     ['simple-white-noise-1.1.1-source.tar.xz', 'source'],
     // 本番の掲載版 (allegromoltov/simple-pitchshift v1.1.3) のソースの一式。
     ['simple-pitchshift-1.1.3-source-with-dependencies.tar.gz', 'source'],
+    // プラグインの名前に OS の語を含むソースの一式。
+    ['win-capture-audio-2.2.3-source-with-dependencies.tar.gz', 'source'],
+    ['obs-foo-1.0-source-macos-universal.tar.xz', 'source'],
     ['Beauti-Source-0.11.2.zip', 'source'],
     ['vertical-canvas-source.tar.xz', 'source'],
     ['x-src.zip', 'source'],
     ['obs-studio-plugin-command-source-0.5.1-1.fc41.src.rpm', 'source'],
     ['simple-white-noise-1.1.1-x86_64-linux-gnu-dbgsym.ddeb', 'debug'],
     ['x-1.0.0-macos-universal-dSYMs.tar.xz', 'debug'],
+    ['obs-backgroundremoval-1.4.0-windows-x64-pdb.zip', 'debug'],
     ['obs-src-switcher-1.0-windows.zip', 'plugin'],
     ['source-clone-0.2.3-windows.zip', 'plugin'],
     ['osi-src-link-0.7.6-windows-x64.zip', 'plugin'],
