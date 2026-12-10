@@ -85,7 +85,7 @@ In a listed plugin, `isImmutable` was `true` and every asset had a `digest` star
 
 ## Release procedure
 
-1. Merge the release changes to `main` and confirm that CI passes on `main`.
+1. With the author's approval, merge the release changes to `main` and confirm that CI passes on `main`. If the author cannot approve their own pull request, merge it as described in [When `main` is protected by a ruleset](#when-main-is-protected-by-a-ruleset).
 2. With the author's approval, create an annotated tag such as `v1.0.0` on that commit and push it.
 3. Wait until every job of the tag's workflow run passes.
 4. The workflow creates a draft release. Download the Windows zip from the draft and check its contents: the DLL's version and the `data` folder match `main`.
@@ -103,7 +103,7 @@ Users can verify downloads with `gh attestation verify` too. Showing them how is
 Anyone with write access to the repository can push a tag and create a release, and the release workflow from obs-plugintemplate runs for a tag on any commit (`on.push.tags: ['*']`). A ruleset on `main` alone does not stop a release built from a commit on another branch. Plugin Soko-kun holds a new version for an administrator when its tag points to a commit that is not on the default branch (`tag-not-on-default-branch`), and recommends protecting the default branch and release tags (`repository-protection`).
 
 - Tag every release on a commit of the default branch.
-- Protect the default branch with a ruleset that blocks deletion and force pushes and requires a pull request with at least one approval.
+- With the author's approval, protect the default branch with a ruleset that targets `~DEFAULT_BRANCH`, blocks deletion and force pushes, and requires a pull request with at least one approval. `repository-protection` does not count a ruleset that targets the branch by its name, such as `refs/heads/main`.
 - With the author's approval, add a tag ruleset that lets only repository admins create, update, or delete tags. This stops tags pushed with git by other people or by a leaked token without admin rights. Whether it also stops a tag created from the release page or the Releases API has not been confirmed.
 
 ```sh
@@ -126,13 +126,6 @@ The GitHub REST reference does not list the numeric IDs of repository roles. A r
 
 If `main` is protected by a ruleset that requires one approving review, the author cannot approve their own pull request and cannot merge it.
 
-For an author who develops alone, the recommended setting is to add the Repository admin role (`"actor_type": "RepositoryRole"`, `"actor_id": 5`) to the bypass list of the branch ruleset with `"bypass_mode": "pull_request"` ("For pull requests only" on the rules page). The author can then merge their own pull request without an approval, and force pushes and deletion stay blocked. Do not use `"bypass_mode": "always"` ("Always allow"), which also allows force pushes and deletion. Plugin Soko-kun cannot read bypass lists, so this setting still meets `repository-protection`.
+For an author who develops alone, get the author's approval and add the Repository admin role (`"actor_type": "RepositoryRole"`, `"actor_id": 5`) to the bypass list of the branch ruleset with `"bypass_mode": "pull_request"` ("For pull requests only" on the rules page). The author still opens a pull request for every change. After the checks on the pull request pass and the author agrees to the merge, run `gh pr merge <n> --admin` with a merge method that the repository allows, such as `--squash`. The pull request is merged without an approving review. Force pushes and deletion stay blocked. The branch ruleset still counts toward `repository-protection` with this bypass. Do not use `"bypass_mode": "always"` ("Always allow"), which also allows force pushes and deletion.
 
-Some authors instead temporarily disable the ruleset to merge:
-
-1. Get the author's approval for this specific merge.
-2. Read the ruleset with `gh api repos/<owner>/<repo>/rulesets/<id>` and keep the output.
-3. Set `enforcement` to `disabled`, merge, and set `enforcement` back to `active` right away.
-4. Read the ruleset again and compare `name`, `target`, `conditions`, `rules`, and `bypass_actors` with the saved output.
-
-Pushing tags and pushing to a working branch do not need the ruleset disabled. On the GitHub Free plan, rulesets cannot be used for private repositories (the API returns 403).
+On the GitHub Free plan, rulesets cannot be used for private repositories (the API returns 403).
