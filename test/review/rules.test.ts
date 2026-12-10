@@ -429,9 +429,9 @@ describe('reviewFilePlan', () => {
 });
 
 describe('repository-protection', () => {
-  const branch = (review: number) => ({
+  const branch = (review: number, include = ['~DEFAULT_BRANCH']) => ({
     target: 'branch' as const,
-    include: ['~DEFAULT_BRANCH'],
+    include,
     rules: [
       { type: 'deletion', parameters: {} },
       { type: 'non_fast_forward', parameters: {} },
@@ -448,6 +448,17 @@ describe('repository-protection', () => {
 
   it('既定のブランチとタグの両方を守っていれば met', () => {
     expect(judge({ readable: true, truncated: false, items: [branch(1), tag] })).toBe('met');
+    expect(judge({ readable: true, truncated: false, items: [branch(1, ['~ALL']), tag] })).toBe('met');
+  });
+
+  // 既定のブランチの名前は入力に無いため、名前で指定した ruleset が既定のブランチを守るとは判定できない。
+  it('ブランチを名前で指定した ruleset は数えず not_met', () => {
+    const findings = judgeByRules({
+      ...snapshot({}),
+      rulesets: { readable: true, truncated: false, items: [branch(1, ['refs/heads/main']), tag] },
+    });
+    expect(result(findings, 'repository-protection')).toBe('not_met');
+    expect(findings.find((f) => f.id === 'repository-protection')?.explanation).toContain('~DEFAULT_BRANCH or ~ALL');
   });
 
   // PR を必須にしないと、既定のブランチへ直接 push したコミットのタグが乗っ取りの兆候を通るため、満たしたとしない。

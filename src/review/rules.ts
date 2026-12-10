@@ -326,7 +326,7 @@ function repositoryProtection(snapshot: RepositorySnapshot): Finding {
   const missing = [
     branch
       ? ''
-      : 'a branch ruleset for the default branch that blocks deletion and force pushes and requires a pull request with at least one approval',
+      : 'a branch ruleset that targets the default branch or all branches (~DEFAULT_BRANCH or ~ALL), blocks deletion and force pushes, and requires a pull request with at least one approval',
     tag ? '' : 'a tag ruleset that restricts creating, updating, and deleting tags',
   ].filter(Boolean);
   return finding(id, 'not_met', `Checked by rules: the repository does not have ${missing.join(' or ')}. ${note}`);
