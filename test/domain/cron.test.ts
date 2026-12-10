@@ -6,6 +6,7 @@ import { Budget } from '../../src/budget';
 import { loadAllViews } from '../../src/domain/catalog';
 import {
   type CronReport,
+  cronHealth,
   FINAL_QUERIES,
   FINAL_RESERVE,
   MALWAREBAZAAR_PER_RUN,
@@ -1140,6 +1141,44 @@ describe('止めた版がある間の概要の固定', () => {
     expect((await loadAllViews(env))[0]).toMatchObject({ listedRelease: { tag: 'v1.3.0' } });
     await syncOnly();
     expect(await summary()).toBe('A recovered pitch shift filter');
+  });
+});
+
+describe('定期処理の異常の判定', () => {
+  const base: CronReport = {
+    scanned: 0,
+    synced: 5,
+    failed: 0,
+    translated: 0,
+    previews: 0,
+    downloadsRecorded: 0,
+    downloadsFailed: 0,
+    subrequests: 0,
+    d1Queries: 0,
+  };
+
+  it('同期の後の段が予算切れで止まった起動を異常とし、同期が成功した起動は同期の正常として数える', () => {
+    const health = cronHealth({ ...base, stoppedBy: 'budget_d1' });
+    expect(health.issues).toEqual([expect.objectContaining({ key: 'h:budget', detail: 'budget_d1' })]);
+    expect(health.clean).toEqual(['h:sync']);
+  });
+
+  it('成功が 0 件で、GitHub 全体の障害とみなす件数以上に失敗した起動を、同期の異常とする', () => {
+    const health = cronHealth({ ...base, synced: 0, failed: SYNC_OUTAGE_FAILURES, stoppedBy: 'github_unavailable' });
+    expect(health.issues).toEqual([expect.objectContaining({ key: 'h:sync' })]);
+    expect(health.clean).toEqual(['h:budget']);
+  });
+
+  it('同期の成功も、障害とみなす件数の失敗も無い起動では、同期の異常も正常も判定しない', () => {
+    for (const report of [
+      { ...base, synced: 0, failed: 0 },
+      { ...base, synced: 0, failed: SYNC_OUTAGE_FAILURES - 1 },
+      { ...base, synced: 0, failed: 0, stoppedBy: 'github_rate_limited' },
+    ]) {
+      const health = cronHealth(report);
+      expect(health.issues).toEqual([]);
+      expect(health.clean).toEqual(['h:budget']);
+    }
   });
 });
 

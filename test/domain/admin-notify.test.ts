@@ -4,7 +4,7 @@ import { env } from 'cloudflare:test';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { Budget } from '../../src/budget';
-import { message, notifyAdmin, OPERATOR_GITHUB_ID } from '../../src/domain/admin-notify';
+import { type CronHealth, message, notifyAdmin, OPERATOR_GITHUB_ID } from '../../src/domain/admin-notify';
 import { MAX_SCAN_ATTEMPTS } from '../../src/domain/status';
 import { submitPlugin } from '../../src/domain/submit';
 import { markListable } from '../fixtures/checks';
@@ -150,6 +150,61 @@ describe('運営者以外の作者の登録の通知', () => {
     const requests = discord();
     expect(await notifyAdmin(withWebhook, new Budget())).toBe('skipped_none');
     expect(requests).toHaveLength(0);
+  });
+});
+
+// 定期処理の異常 (課題 ufy)。危険側は、異常がログに残るだけで気づけないことと、同じ異常が起動のたびに届くこと。
+describe('定期処理の異常の通知', () => {
+  const budgetIssue: CronHealth = {
+    issues: [{ key: 'h:budget', subject: '同期の後の段が予算切れで止まりました', detail: 'budget_d1' }],
+    clean: [],
+  };
+  const budgetClean: CronHealth = { issues: [], clean: ['h:budget'] };
+  const backdate = (hours: number) =>
+    env.DB.prepare("UPDATE admin_notifications SET notified_at = ? WHERE key = 'h:budget'")
+      .bind(new Date(Date.now() - hours * 60 * 60 * 1000).toISOString())
+      .run();
+
+  it('異常を 1 回だけ送り、確認待ちの記録を消す規則では消さない', async () => {
+    const requests = discord();
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('sent');
+    expect(requests[0]?.body.content).toContain('定期処理の異常を検知しました');
+    expect(requests[0]?.body.content).toContain('同期の後の段が予算切れで止まりました: budget_d1');
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('skipped_none');
+    // 確認待ちも異常の判定も無い起動では、記録を残す。
+    expect(await notifyAdmin(withWebhook, new Budget())).toBe('skipped_none');
+    expect(await keys()).toEqual(['h:budget']);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('異常の無い起動があっても、通知から 24 時間たつまでは記録を残し、たった後に消して異常が戻れば送り直す', async () => {
+    const requests = discord();
+    await notifyAdmin(withWebhook, new Budget(), budgetIssue);
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetClean)).toBe('skipped_none');
+    expect(await keys()).toEqual(['h:budget']);
+    await backdate(25);
+    await notifyAdmin(withWebhook, new Budget(), budgetClean);
+    expect(await keys()).toEqual([]);
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('sent');
+    expect(requests).toHaveLength(2);
+  });
+
+  it('異常が続く間は、24 時間たっても送り直さない', async () => {
+    const requests = discord();
+    await notifyAdmin(withWebhook, new Budget(), budgetIssue);
+    await backdate(25);
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('skipped_none');
+    expect(requests).toHaveLength(1);
+  });
+
+  it('送信に失敗したら記録せず、次の起動で送り直す', async () => {
+    discord(500);
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('failed_500');
+    expect(await keys()).toEqual([]);
+    network.resetHandlers();
+    const requests = discord();
+    expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('sent');
+    expect(requests).toHaveLength(1);
   });
 });
 
