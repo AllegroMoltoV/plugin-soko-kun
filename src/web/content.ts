@@ -231,7 +231,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'Protecting your releases',
           paragraphs: [
             'Tag each release on a commit of the default branch. A release whose tag points to a commit that is not on the default branch waits for an administrator to confirm it.',
-            'Anyone with write access to the repository can create a release. This platform recommends protecting the default branch with a ruleset that blocks deletion and force pushes and requires a pull request with at least one approval, and protecting release tags with a tag ruleset that lets only repository admins create, update, or delete them. These settings are not listing conditions. If you develop alone, add the Repository admin role to the bypass list of the branch ruleset with "For pull requests only", so that you can merge your own pull request while force pushes and deletion stay blocked. Do not use "Always allow", which also allows force pushes and deletion.',
+            'Anyone with write access to the repository can create a release. This platform recommends protecting the default branch with a ruleset that blocks deletion and force pushes and requires a pull request with at least one approval, and protecting release tags with a tag ruleset that lets only repository admins create, update, or delete them. Set the target of the branch ruleset to the default branch (~DEFAULT_BRANCH in the API). The review does not count a ruleset that targets the branch by its name, such as refs/heads/main. If you already have one, change its target instead of adding another ruleset. These settings are not listing conditions. If you develop alone, add the Repository admin role to the bypass list of the branch ruleset with "For pull requests only", so that you can merge your own pull request while force pushes and deletion stay blocked. Do not use "Always allow", which also allows force pushes and deletion.',
           ],
         },
         {
@@ -625,7 +625,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'リリースを守る設定',
           paragraphs: [
             'リリースのタグは、既定のブランチのコミットに付けてください。既定のブランチに無いコミットにタグを付けたリリースは、管理者の確認を待ちます。',
-            'リリースは、リポジトリへの書き込みの権限を持つ人なら誰でも作れます。本サービスは、既定のブランチを ruleset で守り、削除と強制 push を禁じて承認 1 名以上の PR を必須にすること、リリースのタグをタグの ruleset で守り、作成・更新・削除をリポジトリの管理者だけに許すことを勧めます。これらの設定は掲載の条件ではありません。1 人で開発する作者は、ブランチの ruleset の bypass の一覧に、リポジトリの管理者 (Repository admin) を「For pull requests only」で足してください。自分の PR を承認なしでマージでき、強制 push と削除の禁止は残ります。「Always allow」は強制 push と削除も通すため使わないでください。',
+            'リリースは、リポジトリへの書き込みの権限を持つ人なら誰でも作れます。本サービスは、既定のブランチを ruleset で守り、削除と強制 push を禁じて承認 1 名以上の PR を必須にすること、リリースのタグをタグの ruleset で守り、作成・更新・削除をリポジトリの管理者だけに許すことを勧めます。ブランチの ruleset の対象には、既定のブランチを指定してください。API では ~DEFAULT_BRANCH です。refs/heads/main のようにブランチの名前で指定した ruleset は、レビューで数えません。そのような ruleset があるときは、ruleset を足さずに、その対象を変えてください。これらの設定は掲載の条件ではありません。1 人で開発する作者は、ブランチの ruleset の bypass の一覧に、リポジトリの管理者 (Repository admin) を「For pull requests only」で足してください。自分の PR を承認なしでマージでき、強制 push と削除の禁止は残ります。「Always allow」は強制 push と削除も通すため使わないでください。',
           ],
         },
         {
@@ -1023,7 +1023,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: '保护你的发布',
           paragraphs: [
             '请把发布的标签打在默认分支的提交上。标签指向不在默认分支上的提交的发布，会等待管理员确认。',
-            '对仓库有写入权限的人都可以创建发布。本平台建议用规则集保护默认分支，禁止删除和强制推送，并要求至少一人批准的拉取请求；同时用标签规则集保护发布标签，只允许仓库管理员创建、更新或删除标签。这些设置不是上架条件。如果你独自开发，请在分支规则集的绕过列表中，以 "For pull requests only" 添加仓库管理员（Repository admin）。这样可以合并自己的拉取请求，同时仍禁止强制推送和删除。请不要使用 "Always allow"，它也会允许强制推送和删除。',
+            '对仓库有写入权限的人都可以创建发布。本平台建议用规则集保护默认分支，禁止删除和强制推送，并要求至少一人批准的拉取请求；同时用标签规则集保护发布标签，只允许仓库管理员创建、更新或删除标签。分支规则集的目标请指定默认分支，在 API 中为 ~DEFAULT_BRANCH。像 refs/heads/main 这样按分支名称指定的规则集，审查不会计入。如果已有这样的规则集，请修改它的目标，而不是再添加一个规则集。这些设置不是上架条件。如果你独自开发，请在分支规则集的绕过列表中，以 "For pull requests only" 添加仓库管理员（Repository admin）。这样可以合并自己的拉取请求，同时仍禁止强制推送和删除。请不要使用 "Always allow"，它也会允许强制推送和删除。',
           ],
         },
         {
@@ -1399,7 +1399,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: '保護你的發行版本',
           paragraphs: [
             '請把發行版本的標籤打在預設分支的提交上。標籤指向不在預設分支上的提交的發行版本，會等待管理員確認。',
-            '對儲存庫有寫入權限的人都可以建立發行版本。本平台建議以規則集保護預設分支，禁止刪除與強制推送，並要求至少一人核准的拉取要求；同時以標籤規則集保護發行標籤，只允許儲存庫管理員建立、更新或刪除標籤。這些設定不是上架條件。如果你獨自開發，請在分支規則集的略過清單中，以 "For pull requests only" 新增儲存庫管理員（Repository admin）。這樣可以合併自己的拉取要求，同時仍禁止強制推送與刪除。請不要使用 "Always allow"，它也會允許強制推送與刪除。',
+            '對儲存庫有寫入權限的人都可以建立發行版本。本平台建議以規則集保護預設分支，禁止刪除與強制推送，並要求至少一人核准的拉取要求；同時以標籤規則集保護發行標籤，只允許儲存庫管理員建立、更新或刪除標籤。分支規則集的目標請指定預設分支，在 API 中為 ~DEFAULT_BRANCH。像 refs/heads/main 這樣以分支名稱指定的規則集，審查不會計入。如果已有這樣的規則集，請修改它的目標，而不是再新增一個規則集。這些設定不是上架條件。如果你獨自開發，請在分支規則集的略過清單中，以 "For pull requests only" 新增儲存庫管理員（Repository admin）。這樣可以合併自己的拉取要求，同時仍禁止強制推送與刪除。請不要使用 "Always allow"，它也會允許強制推送與刪除。',
           ],
         },
         {
@@ -1775,7 +1775,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: '릴리스 보호하기',
           paragraphs: [
             '릴리스 태그는 기본 브랜치의 커밋에 붙여 주세요. 기본 브랜치에 없는 커밋을 가리키는 태그의 릴리스는 관리자의 확인을 기다립니다.',
-            '저장소에 쓰기 권한이 있는 사람은 누구나 릴리스를 만들 수 있습니다. 이 플랫폼은 기본 브랜치를 룰셋으로 보호해 삭제와 강제 푸시를 막고 1명 이상의 승인이 있는 풀 리퀘스트를 필수로 할 것, 그리고 태그 룰셋으로 릴리스 태그를 보호해 저장소 관리자만 태그를 만들고 바꾸고 지울 수 있게 할 것을 권합니다. 이 설정들은 게재 조건이 아닙니다. 혼자 개발한다면 브랜치 룰셋의 우회 목록에 저장소 관리자(Repository admin)를 "For pull requests only"로 추가해 주세요. 자신의 풀 리퀘스트를 승인 없이 병합할 수 있고, 강제 푸시와 삭제는 계속 막힙니다. "Always allow"는 강제 푸시와 삭제도 허용하므로 사용하지 마세요.',
+            '저장소에 쓰기 권한이 있는 사람은 누구나 릴리스를 만들 수 있습니다. 이 플랫폼은 기본 브랜치를 룰셋으로 보호해 삭제와 강제 푸시를 막고 1명 이상의 승인이 있는 풀 리퀘스트를 필수로 할 것, 그리고 태그 룰셋으로 릴리스 태그를 보호해 저장소 관리자만 태그를 만들고 바꾸고 지울 수 있게 할 것을 권합니다. 브랜치 룰셋의 대상으로는 기본 브랜치를 지정해 주세요. API에서는 ~DEFAULT_BRANCH입니다. refs/heads/main처럼 브랜치 이름으로 지정한 룰셋은 리뷰에서 세지 않습니다. 그런 룰셋이 이미 있다면 룰셋을 새로 추가하지 말고 그 대상을 바꿔 주세요. 이 설정들은 게재 조건이 아닙니다. 혼자 개발한다면 브랜치 룰셋의 우회 목록에 저장소 관리자(Repository admin)를 "For pull requests only"로 추가해 주세요. 자신의 풀 리퀘스트를 승인 없이 병합할 수 있고, 강제 푸시와 삭제는 계속 막힙니다. "Always allow"는 강제 푸시와 삭제도 허용하므로 사용하지 마세요.',
           ],
         },
         {
@@ -2164,7 +2164,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'Proteger suas versões',
           paragraphs: [
             'Crie a tag de cada versão em um commit do branch padrão. Uma versão cuja tag aponta para um commit fora do branch padrão aguarda a confirmação de um administrador.',
-            'Qualquer pessoa com permissão de escrita no repositório pode criar uma versão. Esta plataforma recomenda proteger o branch padrão com um ruleset que bloqueie a exclusão e o push forçado e exija um pull request com pelo menos uma aprovação, e proteger as tags de versão com um ruleset de tags que permita apenas aos administradores do repositório criar, atualizar ou excluir tags. Essas configurações não são condições de listagem. Se você desenvolve sozinho, adicione o papel Repository admin à lista de bypass do ruleset do branch com "For pull requests only", para mesclar seu próprio pull request enquanto o push forçado e a exclusão continuam bloqueados. Não use "Always allow", que também permite push forçado e exclusão.',
+            'Qualquer pessoa com permissão de escrita no repositório pode criar uma versão. Esta plataforma recomenda proteger o branch padrão com um ruleset que bloqueie a exclusão e o push forçado e exija um pull request com pelo menos uma aprovação, e proteger as tags de versão com um ruleset de tags que permita apenas aos administradores do repositório criar, atualizar ou excluir tags. Defina como alvo do ruleset do branch o branch padrão (~DEFAULT_BRANCH na API). A revisão não conta um ruleset que aponta para o branch pelo nome, como refs/heads/main. Se você já tem um assim, altere o alvo dele em vez de adicionar outro ruleset. Essas configurações não são condições de listagem. Se você desenvolve sozinho, adicione o papel Repository admin à lista de bypass do ruleset do branch com "For pull requests only", para mesclar seu próprio pull request enquanto o push forçado e a exclusão continuam bloqueados. Não use "Always allow", que também permite push forçado e exclusão.',
           ],
         },
         {
@@ -2564,7 +2564,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'Proteger tus versiones',
           paragraphs: [
             'Crea la etiqueta de cada versión en un commit de la rama predeterminada. Una versión cuya etiqueta apunta a un commit fuera de la rama predeterminada espera la confirmación de un administrador.',
-            'Cualquier persona con permiso de escritura en el repositorio puede crear una versión. Esta plataforma recomienda proteger la rama predeterminada con un ruleset que bloquee la eliminación y el push forzado y exija un pull request con al menos una aprobación, y proteger las etiquetas de versión con un ruleset de etiquetas que solo permita a los administradores del repositorio crear, actualizar o eliminar etiquetas. Estos ajustes no son condiciones de publicación. Si desarrollas solo, añade el rol Repository admin a la lista de bypass del ruleset de la rama con "For pull requests only", para poder fusionar tu propio pull request mientras el push forzado y la eliminación siguen bloqueados. No uses "Always allow", que también permite el push forzado y la eliminación.',
+            'Cualquier persona con permiso de escritura en el repositorio puede crear una versión. Esta plataforma recomienda proteger la rama predeterminada con un ruleset que bloquee la eliminación y el push forzado y exija un pull request con al menos una aprobación, y proteger las etiquetas de versión con un ruleset de etiquetas que solo permita a los administradores del repositorio crear, actualizar o eliminar etiquetas. Define como destino del ruleset de la rama la rama predeterminada (~DEFAULT_BRANCH en la API). La revisión no cuenta un ruleset que apunta a la rama por su nombre, como refs/heads/main. Si ya tienes uno así, cambia su destino en lugar de añadir otro ruleset. Estos ajustes no son condiciones de publicación. Si desarrollas solo, añade el rol Repository admin a la lista de bypass del ruleset de la rama con "For pull requests only", para poder fusionar tu propio pull request mientras el push forzado y la eliminación siguen bloqueados. No uses "Always allow", que también permite el push forzado y la eliminación.',
           ],
         },
         {
