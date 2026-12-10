@@ -19,7 +19,7 @@ export function legacyRedirect(request: Request, env: Env): Response | null {
   if (!hosts.includes(url.host.toLowerCase())) return null;
   // ORIGIN 自身のホストは転送しない。LEGACY_HOSTS と ORIGIN の設定を取り違えたときに、転送が無限に回らないようにするため。
   if (url.host.toLowerCase() === new URL(env.ORIGIN).host.toLowerCase()) return null;
-  // 証明の検証のワークフローは curl -fsS で送り、転送を追わない。旧い URL のままでも結果を失わないよう、転送せずに処理する。
+  // 証明の検証のワークフローは転送を追わず、転送を受けると失敗する。旧い URL のままでも結果を届けられるよう、転送せずに処理する。
   if (url.pathname.startsWith('/internal/attestations/')) return null;
   // 転送先は ORIGIN に固定し、パスとクエリだけを移す。パスを URL として解釈させると、//evil.example のようなパスで外へ飛ばせるため。
   const target = new URL(env.ORIGIN);
