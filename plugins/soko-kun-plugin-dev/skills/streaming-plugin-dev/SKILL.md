@@ -30,6 +30,7 @@ Get the author's explicit approval in the conversation before each of these oper
 
 - Creating a GitHub repository, or making a private repository public
 - `git push` to any branch, and pushing tags
+- Merging a pull request, including a merge with `gh pr merge --admin`
 - Creating, changing, or deleting a branch or tag ruleset
 - Creating, publishing, or deleting a GitHub release, and deleting tags or release assets
 - Changing repository settings, such as turning on immutable releases
