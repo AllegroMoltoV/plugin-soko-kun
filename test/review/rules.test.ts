@@ -458,7 +458,9 @@ describe('repository-protection', () => {
       rulesets: { readable: true, truncated: false, items: [branch(1, ['refs/heads/main']), tag] },
     });
     expect(result(findings, 'repository-protection')).toBe('not_met');
-    expect(findings.find((f) => f.id === 'repository-protection')?.explanation).toContain('~DEFAULT_BRANCH or ~ALL');
+    expect(findings.find((f) => f.id === 'repository-protection')?.explanation).toContain(
+      'targets the default branch (~DEFAULT_BRANCH)',
+    );
   });
 
   // PR を必須にしないと、既定のブランチへ直接 push したコミットのタグが乗っ取りの兆候を通るため、満たしたとしない。
