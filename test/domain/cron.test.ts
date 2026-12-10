@@ -1002,7 +1002,11 @@ describe('マルウェアを検出した版の停止', () => {
     await runSync(env, new Budget(), { synced: 0, failed: 0 } as CronReport);
   };
 
-  it('マルウェアを検出した配布物がリリースから外れても、プラグインは停止のまま', async () => {
+  // 管理者が検出の前に版を止めていた場合も、マルウェアの記録として停止を保つ。
+  it.each([
+    { adminFirst: false, title: '' },
+    { adminFirst: true, title: '。管理者が検出の前に版を止めていても同じ' },
+  ])('マルウェアを検出した配布物がリリースから外れても、プラグインは停止のまま$title', async ({ adminFirst }) => {
     await registerFixture();
     await markListable(env.DB);
     // v1.1.0 を掲載中として記録する。
@@ -1015,9 +1019,17 @@ describe('マルウェアを検出した版の停止', () => {
       buildspecNotFound(),
     );
     await sync();
+    if (adminFirst) {
+      await env.DB.prepare(
+        "INSERT INTO release_suspensions (plugin_id, github_release_id, tag, reason, note, suspended_at) SELECT plugin_id, github_release_id, tag, 'admin', 'Under investigation.', '2026-11-02T00:00:00Z' FROM releases WHERE github_release_id = 7002",
+      ).run();
+    }
     await env.DB.prepare("UPDATE scans SET result = 'malicious' WHERE digest = ?").bind(MALICIOUS).run();
     await recordListings(env, new Budget());
     expect((await loadAllViews(env))[0]).toMatchObject({ status: 'suspended' });
+    expect(
+      await env.DB.prepare('SELECT reason FROM release_suspensions WHERE github_release_id = 7002').first('reason'),
+    ).toBe('malicious');
 
     // 検出の後に、マルウェアの配布物を別の配布物に差し替え、概要に誘導の文言を書く。
     network.resetHandlers();
