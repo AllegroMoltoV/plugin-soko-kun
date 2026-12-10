@@ -141,11 +141,11 @@ npx wrangler deploy --env production
 
 | 項目 | 設定 |
 | --- | --- |
-| ブランチ保護 | ruleset で `main` を保護する。ブランチの削除と force push を禁じる。PR を必須にし、マージには 1 名以上の承認と、`test`・`actionlint`・`dependency-review`・`analyze` の成功を求める。依頼者の作業で `main` へ直接 push するときに限り、`gh` で ruleset を一時的に無効にし、push の後に有効へ戻す |
+| ブランチ保護 | ruleset で `main` を保護する。ブランチの削除と force push を禁じる。PR を必須にし、マージには 1 名以上の承認と、`test`・`actionlint`・`dependency-review`・`analyze` の成功を求める。管理者のロールは、PR に限って ruleset の例外とする。この例外で `gh pr merge --admin` を使うと、承認とチェックの成功は強制されない。そのため、PR は、別の Claude Code のエージェントによる独立したレビューと、4 つのチェックの成功を確かめてからマージする。依頼者の作業で `main` へ直接 push するときに限り、`gh` で ruleset を一時的に無効にし、push の後に有効へ戻す |
 | Secret scanning | 有効にする |
 | Push protection | 有効にする。秘密情報を含む push を拒否する |
 | Private vulnerability reporting | 有効にする。`/report` の非公開の通報の受付先である |
-| environment `production` | 依頼者の承認を必須にする保護ルールを設定する。配備できるブランチを `main` に限る |
+| environment `production` | `AllegroMoltoV` の承認を必須にする保護ルールを設定する。配備できるブランチを `main` に限る |
 
 ### environment production の秘密情報と変数
 
@@ -159,6 +159,7 @@ npx wrangler deploy --env production
 ## 2 回目以降の配備
 
 1. GitHub の Actions の画面で `Deploy` を選び、`main` を指定して実行します。
-2. environment `production` の承認を求められたら、依頼者が内容を確認して承認します。
-3. ジョブの成功を確認します。
-4. `<ORIGIN>/` と `<ORIGIN>/mcp` が応答することを確認します。
+2. 本番に出ているコミットを、最後に成功した `deploy.yml` の実行の `headSha` で求めます。そこから `main` までの変更が、独立したレビューを経たものだけであることを照合します。レビューしていない変更があれば、先にその差分をレビューします。
+3. 実行の `headSha` が照合した `main` の HEAD と一致することを確かめます。そのうえで、承認の API (`pending_deployments`) で environment `production` を承認します。
+4. ジョブの成功を確認します。
+5. `<ORIGIN>/` と `<ORIGIN>/mcp` が応答することを確認します。
