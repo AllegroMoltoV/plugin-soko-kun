@@ -3,7 +3,7 @@ import { env, SELF } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { submitPlugin } from '../src/domain/submit';
 import { markListable } from './fixtures/checks';
-import { githubHandlers, OWNER, REPO, USER_TOKEN } from './fixtures/github';
+import { githubHandlers, OWNER, REPO, type RepoFixture, USER_TOKEN } from './fixtures/github';
 import { network } from './setup';
 
 const ORIGIN = 'http://localhost:8787';
@@ -30,8 +30,8 @@ async function toolResult(response: Response): Promise<{ isError?: boolean; payl
   return { isError: message.result.isError, payload: JSON.parse(message.result.content[0]?.text ?? '{}') };
 }
 
-async function registerPendingFixture(): Promise<void> {
-  network.use(...githubHandlers());
+async function registerPendingFixture(fixture: RepoFixture = {}): Promise<void> {
+  network.use(...githubHandlers(fixture));
   const result = await submitPlugin(
     env,
     { githubUserId: 4242, githubToken: USER_TOKEN },
@@ -98,6 +98,29 @@ describe('アクセス権限', () => {
     expect(payload.total).toBe(1);
     const [item] = payload.plugins as Array<{ untrusted: { summary: string } }>;
     expect(item?.untrusted.summary).toContain('pitch shift');
+  });
+
+  // AI エージェントが Linux の配布物としてデバッグ用のシンボルを選ばないようにする (7le)。
+  it('デバッグ用のシンボルとソースを files の kind で本体と区別し、デバッグ用だけの OS を対応 OS に数えない', async () => {
+    await registerPendingFixture({ debugSymbols: true });
+    await markListable(env.DB);
+    const detail = await toolResult(await SELF.fetch(toolCall('get_plugin', { id: `${OWNER}/${REPO}` })));
+    const listed = detail.payload as {
+      os: string[];
+      listedRelease: { files: Array<{ kind: string; os: string | null; untrusted: { name: string } }> };
+    };
+    expect(listed.os).toEqual(['windows']);
+    expect(
+      listed.listedRelease.files
+        .map((file) => [file.untrusted.name, file.kind, file.os])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    ).toEqual([
+      ['obs-fixture-pitchshift-1.1.0-source.tar.gz', 'source', null],
+      ['obs-fixture-pitchshift-1.1.0-windows-x64.zip', 'plugin', 'windows'],
+      ['obs-fixture-pitchshift-1.1.0-x86_64-linux-gnu-dbgsym.ddeb', 'debug', 'linux'],
+    ]);
+    const linux = await toolResult(await SELF.fetch(toolCall('search_plugins', { os: 'linux' })));
+    expect(linux.payload.total).toBe(0);
   });
 
   it('概要の機械翻訳の語でも検索できる', async () => {

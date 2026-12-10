@@ -13,25 +13,57 @@ export type Category = (typeof CATEGORIES)[number];
 export const OS_VALUES = ['windows', 'macos', 'linux'] as const;
 export type Os = (typeof OS_VALUES)[number];
 
-// ソースの一式。OS を推定せず、ダウンロードボタンにもしない。
+// 名前に含まれる語と拡張子から OS を推定する。ソースの一式かどうかは見ない。
+function osFromName(name: string): Os | null {
+  if (/windows|win64|win32|(^|[^a-z])win([^a-z]|$)|\.exe$|\.msi$/.test(name)) return 'windows';
+  if (/macos|darwin|(^|[^a-z])mac([^a-z]|$)|\.pkg$|\.dmg$/.test(name)) return 'macos';
+  if (/linux|ubuntu|debian|fedora|\.deb$|\.rpm$|\.appimage$|\.flatpak$/.test(name)) return 'linux';
+  return null;
+}
+
+const SOURCE_WORD = /(^|[^a-z])(source|src)([^a-z]|$)/;
+const VERSION = /(^|[^a-z0-9])v?\d+(\.\d+)+/;
+
+// ソースの一式。OS を推定せず、ダウンロードボタンにもしない。OBS のプラグインのテンプレートは *-source.tar.xz を出す。
+// プラグインの名前に source や src を含む本体 (obs-src-switcher-1.0-windows.zip、source-clone-0.2.3-windows.zip など) を
+// ソースにしないよう、名前の中の位置と、OS を示す語や拡張子の有無で判定する。
 export function isSourceAsset(assetName: string): boolean {
-  return /(^|[^a-z])(source|src)([^a-z]|$)/.test(assetName.toLowerCase());
+  const name = assetName.toLowerCase();
+  // 拡張子の直前の語が source か src (*-source.tar.xz、*.src.rpm)。
+  if (/(^|[^a-z])(source|src)(\.[a-z0-9]+)*$/.test(name)) return true;
+  // 版の番号より後ろに source か src の語がある (win-capture-audio-2.2.3-source-with-dependencies.tar.gz)。
+  const version = VERSION.exec(name);
+  if (version && SOURCE_WORD.test(name.slice(version.index + version[0].length))) return true;
+  // source か src の語があり、OS を示す語も拡張子も無い (Beauti-Source-0.11.2.zip)。
+  return SOURCE_WORD.test(name) && osFromName(name) === null;
 }
 
 // デバッグ用のシンボルの配布物。OBS のプラグインのテンプレートは *-dbgsym.ddeb と macOS の *-dSYMs.tar.xz を出す。
+// Windows の PDB は、*.pdb のほかに *-pdb.zip のような書庫でも配られる。
 // 名前に debug を含むプラグインの本体を除かないよう、-debug のような語の境界では判定しない。
 export function isDebugAsset(assetName: string): boolean {
   const name = assetName.toLowerCase();
-  return /dbgsym|debuginfo|debugsource|dsym/.test(name) || /\.(ddeb|pdb)$/.test(name);
+  return (
+    /dbgsym|debuginfo|debugsource|dsym/.test(name) ||
+    /\.(ddeb|pdb)$/.test(name) ||
+    /(^|[^a-z])pdbs?([^a-z]|$)/.test(name)
+  );
+}
+
+export type AssetKind = 'plugin' | 'debug' | 'source';
+
+// 配布物の種類を名前から推定する。デバッグ用のシンボルとソースの一式は、利用者が入れるプラグインの本体ではない。
+// plugin はそれ以外のすべてで、検査値や署名のファイル (SHA256SUMS.txt、*.sig など) も含む。
+export function assetKind(assetName: string): AssetKind {
+  if (isDebugAsset(assetName)) return 'debug';
+  if (isSourceAsset(assetName)) return 'source';
+  return 'plugin';
 }
 
 export function inferOs(assetName: string): Os | null {
   const name = assetName.toLowerCase();
   if (isSourceAsset(name)) return null;
-  if (/windows|win64|win32|(^|[^a-z])win([^a-z]|$)|\.exe$|\.msi$/.test(name)) return 'windows';
-  if (/macos|darwin|(^|[^a-z])mac([^a-z]|$)|\.pkg$|\.dmg$/.test(name)) return 'macos';
-  if (/linux|ubuntu|debian|fedora|\.deb$|\.rpm$|\.appimage$|\.flatpak$/.test(name)) return 'linux';
-  return null;
+  return osFromName(name);
 }
 
 export type DownloadChoice<T> = { os: Os | null; asset: T };
@@ -41,7 +73,7 @@ export type DownloadChoice<T> = { os: Os | null; asset: T };
 // OS を推定できる配布物が無ければ、残りの辞書順の先頭を os: null の 1 つで返す。残りも無ければ空を返す。
 export function downloadChoices<T extends { name: string; os: Os | null }>(assets: T[]): DownloadChoice<T>[] {
   const candidates = assets
-    .filter((asset) => !isDebugAsset(asset.name) && !isSourceAsset(asset.name))
+    .filter((asset) => assetKind(asset.name) === 'plugin')
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const byOs = OS_VALUES.flatMap((os) => {
     const asset = candidates.find((candidate) => candidate.os === os);

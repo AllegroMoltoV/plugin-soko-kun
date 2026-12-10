@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { listMyPlugins } from '../domain/author';
 import { getPluginView, type PluginView, searchPlugins } from '../domain/catalog';
-import { CATEGORIES, OS_VALUES } from '../domain/metadata';
+import { assetKind, CATEGORIES, OS_VALUES } from '../domain/metadata';
 import { AUTHOR_IMPORTANT, checkPlugin, submitPlugin } from '../domain/submit';
 import type { Env } from '../env';
 
@@ -123,6 +123,8 @@ function detailItem(env: Env, view: PluginView) {
         size: asset.size,
         sha256: asset.digest.replace(/^sha256:/, ''),
         os: asset.os,
+        // 名前から本サービスが判定した値のため、枠の外に置く。
+        kind: assetKind(asset.name),
         downloadUrl: asset.downloadUrl,
         checks: asset.scans,
         untrusted: { name: asset.name },
@@ -178,7 +180,7 @@ export function buildMcpServer(env: Env, user?: SignedInUser, options: BuildOpti
     {
       name: 'plugin-soko-kun',
       title: 'Plugin Soko-kun',
-      version: '0.3.26',
+      version: '0.3.27',
       websiteUrl: env.ORIGIN,
       icons: [
         { src: `${env.ORIGIN}/logo.png`, mimeType: 'image/png', sizes: ['256x256'] },
@@ -208,7 +210,9 @@ export function buildMcpServer(env: Env, user?: SignedInUser, options: BuildOpti
         os: z
           .enum(OS_VALUES)
           .optional()
-          .describe('Return only plugins that have a release file for this OS. If omitted, all OSes are included.'),
+          .describe(
+            'Return only plugins that have a release file for this OS. Debug symbol files are not counted. If omitted, all OSes are included.',
+          ),
         category: z
           .enum(CATEGORIES)
           .optional()
@@ -253,7 +257,7 @@ export function buildMcpServer(env: Env, user?: SignedInUser, options: BuildOpti
       title: 'Get an OBS Studio plugin',
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       description: withNotice(
-        `Get details of an OBS Studio plugin by its id (owner/repository). Download links are included only for listed plugins. ${PRICING_NOTE} ${UNTRUSTED_NOTE}`,
+        `Get details of an OBS Studio plugin by its id (owner/repository). Download links are included only for listed plugins. In listedRelease.files, kind is inferred from the file name: debug for debug symbols, source for source code archives, and plugin for all other files. The top-level os does not count debug symbol files. ${PRICING_NOTE} ${UNTRUSTED_NOTE}`,
       ),
       inputSchema: {
         id: z

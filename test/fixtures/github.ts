@@ -17,6 +17,8 @@ export interface RepoFixture {
   // 不変のリリースでないリリース、exe の配布物を含むリリース、証明の無い配布物を作る。
   immutable?: boolean;
   installer?: boolean;
+  // Linux のデバッグ用のシンボルの配布物 (*-dbgsym.ddeb) を含むリリースを作る。
+  debugSymbols?: boolean;
   attestation?: boolean;
   defaultBranch?: string;
 }
@@ -77,6 +79,9 @@ export function githubHandlers(fixture: RepoFixture = {}, calls: string[] = []) 
             asset(8002, 'obs-fixture-pitchshift-1.1.0-source.tar.gz', digest ? `sha256:${'e2'.repeat(32)}` : null),
             ...(fixture.installer
               ? [asset(8003, 'obs-fixture-pitchshift-setup.exe', `sha256:${'f3'.repeat(32)}`)]
+              : []),
+            ...(fixture.debugSymbols
+              ? [asset(8004, 'obs-fixture-pitchshift-1.1.0-x86_64-linux-gnu-dbgsym.ddeb', `sha256:${'a4'.repeat(32)}`)]
               : []),
           ],
         },

@@ -1,6 +1,6 @@
 // README から取り出す概要に、HTML の要素として解釈されうる文字列を残さない。
 import { describe, expect, it } from 'vitest';
-import { cmakeReferencesLibobs, downloadChoices, inferOs, summarizeReadme } from '../../src/domain/metadata';
+import { assetKind, cmakeReferencesLibobs, downloadChoices, inferOs, summarizeReadme } from '../../src/domain/metadata';
 
 // 詳細ページのダウンロードボタンが、デバッグ用のシンボルやソースを指さず、OS ごとに本体を指す (85s)。
 describe('downloadChoices', () => {
@@ -45,6 +45,51 @@ describe('downloadChoices', () => {
 
   it('デバッグ用とソースしかなければ空を返す', () => {
     expect(pick(['x-1.0.0-x86_64-linux-gnu-dbgsym.ddeb', 'x-1.0.0-source.tar.xz'])).toEqual([]);
+  });
+
+  // 名前に OS の語を持つプラグインの本体を、名前の src・source でソースと判定せず、OS の推定とボタンから外さない (jqs)。
+  it('名前に src を含み OS の語を持つプラグインの本体は、ソースにせず OS を推定して選ぶ', () => {
+    expect(pick(['obs-src-switcher-1.0-windows.zip', 'obs-src-switcher-1.0-source.tar.xz'])).toEqual([
+      ['windows', 'obs-src-switcher-1.0-windows.zip'],
+    ]);
+  });
+
+  it('名前に OS の語を含むソースの一式と Windows の PDB の書庫を選ばず、本体を選ぶ', () => {
+    expect(
+      pick([
+        'win-capture-audio-2.2.3-source-with-dependencies.tar.gz',
+        'win-capture-audio-2.2.3-windows-x64-pdb.zip',
+        'win-capture-audio-2.2.3-windows-x64.zip',
+      ]),
+    ).toEqual([['windows', 'win-capture-audio-2.2.3-windows-x64.zip']]);
+  });
+});
+
+describe('assetKind', () => {
+  it.each([
+    ['simple-white-noise-1.1.1-source.tar.xz', 'source'],
+    // 本番の掲載版 (allegromoltov/simple-pitchshift v1.1.3) のソースの一式。
+    ['simple-pitchshift-1.1.3-source-with-dependencies.tar.gz', 'source'],
+    // プラグインの名前に OS の語を含むソースの一式。
+    ['win-capture-audio-2.2.3-source-with-dependencies.tar.gz', 'source'],
+    ['obs-foo-1.0-source-macos-universal.tar.xz', 'source'],
+    // 版の番号が無く OS の語を含む名前は、拡張子の直前の語でだけソースと分かる。
+    ['win-capture-audio-source.tar.gz', 'source'],
+    ['Beauti-Source-0.11.2.zip', 'source'],
+    ['vertical-canvas-source.tar.xz', 'source'],
+    ['x-src.zip', 'source'],
+    ['obs-studio-plugin-command-source-0.5.1-1.fc41.src.rpm', 'source'],
+    ['simple-white-noise-1.1.1-x86_64-linux-gnu-dbgsym.ddeb', 'debug'],
+    ['x-1.0.0-macos-universal-dSYMs.tar.xz', 'debug'],
+    ['obs-backgroundremoval-1.4.0-windows-x64-pdb.zip', 'debug'],
+    ['obs-src-switcher-1.0-windows.zip', 'plugin'],
+    ['source-clone-0.2.3-windows.zip', 'plugin'],
+    ['osi-src-link-0.7.6-windows-x64.zip', 'plugin'],
+    ['obs-command-source-0.5.1-obs28-macos-universal.pkg', 'plugin'],
+    ['obs-studio-plugin-command-source-0.5.1-1.fc41.x86_64.rpm', 'plugin'],
+    ['simple-white-noise-1.1.1-x86_64-linux-gnu.deb', 'plugin'],
+  ])('%s は %s', (name, expected) => {
+    expect(assetKind(name)).toBe(expected);
   });
 });
 
