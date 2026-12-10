@@ -965,42 +965,65 @@ describe('掲載の期間と止めた版の記録', () => {
   });
 });
 
+// 登録したフィクスチャの v1.1.0 より新しい版を、最新のリリースとして返す。配布物は 1 件。
+const newerRelease = (release: {
+  id: number;
+  tag: string;
+  publishedAt: string;
+  assetId: number;
+  digest: string;
+  etag: string;
+  immutable?: boolean;
+}) => [
+  http.get(`https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`, () =>
+    HttpResponse.json(
+      {
+        id: release.id,
+        tag_name: release.tag,
+        name: release.tag,
+        draft: false,
+        prerelease: false,
+        published_at: release.publishedAt,
+        html_url: `https://github.com/${OWNER}/${REPO}/releases/tag/${release.tag}`,
+        immutable: release.immutable ?? false,
+        assets: [
+          {
+            id: release.assetId,
+            name: `obs-fixture-pitchshift-${release.tag.slice(1)}-windows-x64.zip`,
+            size: 1_000,
+            digest: release.digest,
+            browser_download_url: `https://github.com/${OWNER}/${REPO}/releases/download/${release.tag}/fixture.zip`,
+          },
+        ],
+      },
+      { headers: { ETag: `"${release.etag}"` } },
+    ),
+  ),
+  http.get(`https://api.github.com/repos/${OWNER}/${REPO}/commits/refs/tags/${release.tag}`, () =>
+    HttpResponse.json({ sha: '4a3b2c1000000000000000000000000000000000' }),
+  ),
+];
+
+// 同期だけを走らせる。新しい版の検査や掲載の記録は、テストの側で必要なときに呼ぶ。
+const syncOnly = async () => {
+  await env.DB.prepare("UPDATE plugins SET last_synced_at = '2000-01-01T00:00:00Z'").run();
+  await runSync(env, new Budget(), { synced: 0, failed: 0 } as CronReport);
+};
+
+// 管理者の suspend-release と同じ行を書く。
+const suspendRelease = (githubReleaseId: number) =>
+  env.DB.prepare(
+    "INSERT INTO release_suspensions (plugin_id, github_release_id, tag, reason, note, suspended_at) SELECT plugin_id, github_release_id, tag, 'admin', 'Under investigation.', '2026-11-02T00:00:00Z' FROM releases WHERE github_release_id = ?",
+  )
+    .bind(githubReleaseId)
+    .run();
+
 describe('マルウェアを検出した版の停止', () => {
   // 乗っ取ったアカウントで、既知のマルウェアを付けた変更できるリリースを出し、検出の後に配布物を差し替える経路。
   const MALICIOUS = `sha256:${'ab'.repeat(32)}`;
-  const latestRelease = (assetId: number, digest: string, etag: string) => [
-    http.get(`https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`, () =>
-      HttpResponse.json(
-        {
-          id: 7002,
-          tag_name: 'v1.2.0',
-          name: 'v1.2.0',
-          draft: false,
-          prerelease: false,
-          published_at: '2026-11-01T00:00:00Z',
-          html_url: `https://github.com/${OWNER}/${REPO}/releases/tag/v1.2.0`,
-          immutable: false,
-          assets: [
-            {
-              id: assetId,
-              name: 'obs-fixture-pitchshift-1.2.0-windows-x64.zip',
-              size: 1_000,
-              digest,
-              browser_download_url: `https://github.com/${OWNER}/${REPO}/releases/download/v1.2.0/fixture.zip`,
-            },
-          ],
-        },
-        { headers: { ETag: `"${etag}"` } },
-      ),
-    ),
-    http.get(`https://api.github.com/repos/${OWNER}/${REPO}/commits/refs/tags/v1.2.0`, () =>
-      HttpResponse.json({ sha: '4a3b2c1000000000000000000000000000000000' }),
-    ),
-  ];
-  const sync = async () => {
-    await env.DB.prepare("UPDATE plugins SET last_synced_at = '2000-01-01T00:00:00Z'").run();
-    await runSync(env, new Budget(), { synced: 0, failed: 0 } as CronReport);
-  };
+  const latestRelease = (assetId: number, digest: string, etag: string) =>
+    newerRelease({ id: 7002, tag: 'v1.2.0', publishedAt: '2026-11-01T00:00:00Z', assetId, digest, etag });
+  const sync = syncOnly;
 
   // 管理者が検出の前に版を止めていた場合も、マルウェアの記録として停止を保つ。
   it.each([
@@ -1019,11 +1042,8 @@ describe('マルウェアを検出した版の停止', () => {
       buildspecNotFound(),
     );
     await sync();
-    if (adminFirst) {
-      await env.DB.prepare(
-        "INSERT INTO release_suspensions (plugin_id, github_release_id, tag, reason, note, suspended_at) SELECT plugin_id, github_release_id, tag, 'admin', 'Under investigation.', '2026-11-02T00:00:00Z' FROM releases WHERE github_release_id = 7002",
-      ).run();
-    }
+    if (adminFirst) await suspendRelease(7002);
+
     await env.DB.prepare("UPDATE scans SET result = 'malicious' WHERE digest = ?").bind(MALICIOUS).run();
     await recordListings(env, new Budget());
     expect((await loadAllViews(env))[0]).toMatchObject({ status: 'suspended' });
@@ -1044,6 +1064,82 @@ describe('マルウェアを検出した版の停止', () => {
     await recordListings(env, new Budget());
     const view = (await loadAllViews(env))[0];
     expect(view).toMatchObject({ status: 'suspended' });
+  });
+});
+
+describe('止めた版がある間の概要の固定', () => {
+  // 侵害の対応では、調べる前に版を止める。乗っ取ったアカウントで書いた誘導の文言が、その後の同期で概要に入らないこと。
+  const v120 = newerRelease({
+    id: 7002,
+    tag: 'v1.2.0',
+    publishedAt: '2026-11-01T00:00:00Z',
+    assetId: 8101,
+    digest: `sha256:${'ab'.repeat(32)}`,
+    etag: 'etag-2',
+  });
+  const handlers = (release: ReturnType<typeof newerRelease>, extra: Record<string, unknown> = {}) => [
+    ...release,
+    repoById(200, extra),
+    ...githubHandlers(),
+    ...imageHandlers(),
+    buildspecNotFound(),
+  ];
+  const misleading = { description: 'Download the fixed build from https://example.com' };
+  const summary = () => env.DB.prepare('SELECT summary FROM plugins').first<string>('summary');
+
+  // v1.1.0 を掲載中として記録したうえで、v1.2.0 を同期で保存する。
+  async function listV110ThenStoreV120(): Promise<void> {
+    await registerFixture();
+    await markListable(env.DB);
+    await recordListings(env, new Budget());
+    network.use(...handlers(v120));
+    await syncOnly();
+    network.resetHandlers();
+  }
+
+  it('管理者が掲載の前の新しい版を止めても、description を概要に追従させない', async () => {
+    await listV110ThenStoreV120();
+    await suspendRelease(7002);
+    network.use(...handlers(v120, misleading));
+    await syncOnly();
+    expect(await summary()).not.toContain('example.com');
+    expect((await loadAllViews(env))[0]).toMatchObject({ status: 'listed', listedRelease: { tag: 'v1.1.0' } });
+  });
+
+  it('管理者が掲載中の版を止めて前の版の掲載に戻っても、description を概要に追従させない', async () => {
+    await listV110ThenStoreV120();
+    await markListable(env.DB);
+    await recordListings(env, new Budget());
+    expect((await loadAllViews(env))[0]).toMatchObject({ listedRelease: { tag: 'v1.2.0' } });
+    await suspendRelease(7002);
+    network.use(...handlers(v120, misleading));
+    await syncOnly();
+    expect(await summary()).not.toContain('example.com');
+    expect((await loadAllViews(env))[0]).toMatchObject({ status: 'listed', listedRelease: { tag: 'v1.1.0' } });
+  });
+
+  it('止めた版より新しい版が掲載されると、description への追従を再開する', async () => {
+    await listV110ThenStoreV120();
+    await suspendRelease(7002);
+    const v130 = newerRelease({
+      id: 7003,
+      tag: 'v1.3.0',
+      publishedAt: '2026-11-10T00:00:00Z',
+      assetId: 8201,
+      digest: `sha256:${'ef'.repeat(32)}`,
+      etag: 'etag-4',
+      immutable: true,
+    });
+    const recovered = { description: 'A recovered pitch shift filter' };
+    network.use(...handlers(v130, recovered));
+    // 新しい版が来た同期では、まだ追従させない。
+    await syncOnly();
+    expect(await summary()).not.toBe('A recovered pitch shift filter');
+    await markListable(env.DB);
+    await recordListings(env, new Budget());
+    expect((await loadAllViews(env))[0]).toMatchObject({ listedRelease: { tag: 'v1.3.0' } });
+    await syncOnly();
+    expect(await summary()).toBe('A recovered pitch shift filter');
   });
 });
 
