@@ -572,10 +572,15 @@ export async function recordListings(env: Env, budget: Budget): Promise<void> {
   const timestamp = now();
   budget.takeD1Query();
   await env.DB.prepare(
-    `INSERT OR IGNORE INTO release_suspensions (plugin_id, github_release_id, tag, reason, suspended_at)
+    // 管理者が先に止めた版でも、理由をマルウェアに書き換える。理由が admin のままだと、配布物がリリースから
+    // 外されたときにプラグインの停止が解けるため (掲載状態の maliciousRecorded)。告知の文と止めた日時は残す。
+    // SELECT の JOIN の ON と ON CONFLICT を区別できるよう、WHERE true を置く (SQLite の UPSERT の制約)。
+    `INSERT INTO release_suspensions (plugin_id, github_release_id, tag, reason, suspended_at)
      SELECT DISTINCT r.plugin_id, r.github_release_id, r.tag, 'malicious', ?
      FROM releases r JOIN assets a ON a.release_id = r.github_release_id
-     JOIN scans s ON s.digest = a.digest AND s.scanner = 'malwarebazaar' AND s.result = 'malicious'`,
+     JOIN scans s ON s.digest = a.digest AND s.scanner = 'malwarebazaar' AND s.result = 'malicious'
+     WHERE true
+     ON CONFLICT (github_release_id) DO UPDATE SET reason = 'malicious'`,
   )
     .bind(timestamp)
     .run();
