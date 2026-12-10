@@ -11,7 +11,7 @@ import {
   type ScanResult,
 } from '../../src/domain/status';
 
-const active = { adminSuspended: false, removed: false };
+const active = { adminSuspended: false, removed: false, maliciousRecorded: false };
 const legacy: ReleaseChecks = {
   legacy: true,
   immutable: false,
@@ -95,13 +95,18 @@ describe('computeStatus', () => {
     expect(result).toMatchObject({ status: 'suspended', reason: 'malicious' });
   });
 
+  it('マルウェアを検出した版の記録があれば、その配布物がリリースから外されても停止のまま', () => {
+    const result = computeStatus({ ...active, maliciousRecorded: true }, [older, newer], clean);
+    expect(result).toMatchObject({ status: 'suspended', reason: 'malicious' });
+  });
+
   it('管理者の停止は検査結果に関わらず維持する', () => {
-    const result = computeStatus({ adminSuspended: true, removed: false }, [newer], clean);
+    const result = computeStatus({ ...active, adminSuspended: true }, [newer], clean);
     expect(result).toMatchObject({ status: 'suspended', reason: 'admin' });
   });
 
   it('GitHub で消えたリポジトリは掲載終了にする', () => {
-    const result = computeStatus({ adminSuspended: false, removed: true }, [newer], clean);
+    const result = computeStatus({ ...active, removed: true }, [newer], clean);
     expect(result.status).toBe('removed');
   });
 

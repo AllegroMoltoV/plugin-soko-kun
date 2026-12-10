@@ -3,6 +3,7 @@ import { env } from 'cloudflare:test';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { Budget } from '../../src/budget';
+import { loadAllViews } from '../../src/domain/catalog';
 import {
   type CronReport,
   FINAL_QUERIES,
@@ -961,6 +962,76 @@ describe('掲載の期間と止めた版の記録', () => {
     await env.DB.prepare('DELETE FROM plugins').run();
     expect(await env.DB.prepare('SELECT count(*) AS n FROM listing_periods').first('n')).toBe(2);
     expect(await env.DB.prepare('SELECT count(*) AS n FROM release_suspensions').first('n')).toBe(1);
+  });
+});
+
+describe('マルウェアを検出した版の停止', () => {
+  // 乗っ取ったアカウントで、既知のマルウェアを付けた変更できるリリースを出し、検出の後に配布物を差し替える経路。
+  const MALICIOUS = `sha256:${'ab'.repeat(32)}`;
+  const latestRelease = (assetId: number, digest: string, etag: string) => [
+    http.get(`https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`, () =>
+      HttpResponse.json(
+        {
+          id: 7002,
+          tag_name: 'v1.2.0',
+          name: 'v1.2.0',
+          draft: false,
+          prerelease: false,
+          published_at: '2026-11-01T00:00:00Z',
+          html_url: `https://github.com/${OWNER}/${REPO}/releases/tag/v1.2.0`,
+          immutable: false,
+          assets: [
+            {
+              id: assetId,
+              name: 'obs-fixture-pitchshift-1.2.0-windows-x64.zip',
+              size: 1_000,
+              digest,
+              browser_download_url: `https://github.com/${OWNER}/${REPO}/releases/download/v1.2.0/fixture.zip`,
+            },
+          ],
+        },
+        { headers: { ETag: `"${etag}"` } },
+      ),
+    ),
+    http.get(`https://api.github.com/repos/${OWNER}/${REPO}/commits/refs/tags/v1.2.0`, () =>
+      HttpResponse.json({ sha: '4a3b2c1000000000000000000000000000000000' }),
+    ),
+  ];
+  const sync = async () => {
+    await env.DB.prepare("UPDATE plugins SET last_synced_at = '2000-01-01T00:00:00Z'").run();
+    await runSync(env, new Budget(), { synced: 0, failed: 0 } as CronReport);
+  };
+
+  it('マルウェアを検出した配布物がリリースから外れても、プラグインは停止のまま', async () => {
+    await registerFixture();
+    await markListable(env.DB);
+    // v1.1.0 を掲載中として記録する。
+    await recordListings(env, new Budget());
+    network.use(
+      ...latestRelease(8101, MALICIOUS, 'etag-2'),
+      repoById(),
+      ...githubHandlers(),
+      ...imageHandlers(),
+      buildspecNotFound(),
+    );
+    await sync();
+    await env.DB.prepare("UPDATE scans SET result = 'malicious' WHERE digest = ?").bind(MALICIOUS).run();
+    await recordListings(env, new Budget());
+    expect((await loadAllViews(env))[0]).toMatchObject({ status: 'suspended' });
+
+    // 検出の後に、マルウェアの配布物を別の配布物に差し替え、概要に誘導の文言を書く。
+    network.resetHandlers();
+    network.use(
+      ...latestRelease(8102, `sha256:${'cd'.repeat(32)}`, 'etag-3'),
+      repoById(200, { description: 'Download the fixed build from https://example.com' }),
+      ...githubHandlers(),
+      ...imageHandlers(),
+      buildspecNotFound(),
+    );
+    await sync();
+    await recordListings(env, new Budget());
+    const view = (await loadAllViews(env))[0];
+    expect(view).toMatchObject({ status: 'suspended' });
   });
 });
 

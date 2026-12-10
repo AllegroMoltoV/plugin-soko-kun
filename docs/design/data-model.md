@@ -292,7 +292,7 @@ MalwareBazaar の `not_found` を確定とする判断は [ADR 0005](../decision
 | --- | --- | --- | --- |
 | 1 | `admin_suspended` が 1 | 停止 | 管理停止 |
 | 2 | `removed` が 1 | 掲載終了 | GitHub での削除または非公開化 |
-| 3 | いずれかのリリースのいずれかの配布物で、MalwareBazaar の結果が `malicious` | 停止 | マルウェアの検出 |
+| 3 | いずれかのリリースのいずれかの配布物で、MalwareBazaar の結果が `malicious`。または、`release_suspensions` に理由 `malicious` の版の記録がある。記録は削除しないため、マルウェアの配布物がリリースから外されても停止は解けない | 停止 | マルウェアの検出 |
 | 4 | 掲載対象バージョンがある | 掲載中 | |
 | 5 | 上のいずれにも当てはまらない | 検査待ち | |
 
