@@ -27,6 +27,38 @@ if [ "${actual}" != "${expected}" ]; then
   exit 1
 fi
 
+# grep が失敗 (終了コード 2 以上) したときに、当たり 0 件の成功として通さず、スクリプトが失敗すること。0 件として通すと、作者は
+# grep を失敗させるだけで通信の検出を逃れられる。PATH の先頭に置いた代役の grep で、指定した引数を含む呼び出しだけを失敗させる。
+# 読めないファイルを置く方法は、root で動く環境やファイルの権限を持たないファイルシステムで失敗を起こせないため使わない。
+real_grep="$(command -v grep)"
+mkdir -p "${work}/shim"
+cat > "${work}/shim/grep" <<EOF
+#!/usr/bin/env bash
+for arg in "\$@"; do
+  if [ "\${arg}" = "\${FAIL_ON}" ]; then
+    echo "grep: simulated failure" >&2
+    exit 2
+  fi
+done
+exec "${real_grep}" "\$@"
+EOF
+chmod +x "${work}/shim/grep"
+# $1 の引数を含む grep の呼び出しを失敗させ、スクリプトが非 0 で終わり、標準出力に何も書かず、標準エラーに $2 を含むことを
+# 確かめる。verify.yaml は終了コードを捨て、標準出力を JSON として読めた版を done にするため、失敗の判定は標準出力が空であることに頼る。
+expect_grep_failure() {
+  local errors status=0
+  FAIL_ON="$1" PATH="${work}/shim:${PATH}" bash "${script}" "${work}/src" > "${work}/stdout" 2> "${work}/stderr" || status=$?
+  errors="$(cat "${work}/stderr")"
+  if [ "${status}" -eq 0 ] || [ -s "${work}/stdout" ] || [[ "${errors}" != *"$2"* ]]; then
+    echo "scan-network.sh (grep failure on $1): expected a non-zero exit, empty stdout, and \"$2\" on stderr," \
+      "got exit ${status}, $(wc -c < "${work}/stdout") bytes on stdout: ${errors}" >&2
+    exit 1
+  fi
+}
+# 候補のファイルを探す grep (-rlIEZ) と、xargs で包んだパターンごとの照合の grep (-nHIEZ)。
+expect_grep_failure -rlIEZ 'grep failed while listing candidates (exit 2)'
+expect_grep_failure -nHIEZ 'grep failed while matching'
+
 # 候補のパスの合計が引数の上限 (ARG_MAX) を超える場面。候補を grep のコマンドラインに並べると、grep を起動できず、
 # 当たり 0 件として通信の検出を逃れられる。約 3,800 バイトのパスのファイルを、合計が ARG_MAX を超える数だけ置く。
 # ARG_MAX はスタックの上限で変わるため、実行する環境の値から数を決める。
