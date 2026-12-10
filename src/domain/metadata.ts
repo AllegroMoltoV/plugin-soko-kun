@@ -13,10 +13,22 @@ export type Category = (typeof CATEGORIES)[number];
 export const OS_VALUES = ['windows', 'macos', 'linux'] as const;
 export type Os = (typeof OS_VALUES)[number];
 
+// 名前に含まれる語と拡張子から OS を推定する。ソースの一式かどうかは見ない。
+function osFromName(name: string): Os | null {
+  if (/windows|win64|win32|(^|[^a-z])win([^a-z]|$)|\.exe$|\.msi$/.test(name)) return 'windows';
+  if (/macos|darwin|(^|[^a-z])mac([^a-z]|$)|\.pkg$|\.dmg$/.test(name)) return 'macos';
+  if (/linux|ubuntu|debian|fedora|\.deb$|\.rpm$|\.appimage$|\.flatpak$/.test(name)) return 'linux';
+  return null;
+}
+
 // ソースの一式。OS を推定せず、ダウンロードボタンにもしない。OBS のプラグインのテンプレートは *-source.tar.xz を出す。
-// 名前に source か src を含むプラグインの本体 (obs-src-switcher-1.0-windows.zip など) を除かないよう、拡張子の直前の語だけで判定する。
+// 拡張子の直前の語が source か src の名前 (*-source.tar.xz、*.src.rpm) と、区切られた source か src を含み OS の語の無い名前
+// (*-source-with-dependencies.tar.gz、Beauti-Source-0.11.2.zip) をソースとする。名前に source か src を含むプラグインの本体
+// (obs-src-switcher-1.0-windows.zip、source-clone-0.2.3-windows.zip など) は OS の語を持つため、ソースにしない。
 export function isSourceAsset(assetName: string): boolean {
-  return /(^|[^a-z])(source|src)(\.[a-z0-9]+)*$/.test(assetName.toLowerCase());
+  const name = assetName.toLowerCase();
+  if (/(^|[^a-z])(source|src)(\.[a-z0-9]+)*$/.test(name)) return true;
+  return /(^|[^a-z])(source|src)([^a-z]|$)/.test(name) && osFromName(name) === null;
 }
 
 // デバッグ用のシンボルの配布物。OBS のプラグインのテンプレートは *-dbgsym.ddeb と macOS の *-dSYMs.tar.xz を出す。
@@ -28,7 +40,8 @@ export function isDebugAsset(assetName: string): boolean {
 
 export type AssetKind = 'plugin' | 'debug' | 'source';
 
-// 配布物の種類。デバッグ用のシンボルとソースの一式は、利用者が入れるプラグインの本体ではない。
+// 配布物の種類を名前から推定する。デバッグ用のシンボルとソースの一式は、利用者が入れるプラグインの本体ではない。
+// plugin はそれ以外のすべてで、検査値や署名のファイル (SHA256SUMS.txt、*.sig など) も含む。
 export function assetKind(assetName: string): AssetKind {
   if (isDebugAsset(assetName)) return 'debug';
   if (isSourceAsset(assetName)) return 'source';
@@ -38,10 +51,7 @@ export function assetKind(assetName: string): AssetKind {
 export function inferOs(assetName: string): Os | null {
   const name = assetName.toLowerCase();
   if (isSourceAsset(name)) return null;
-  if (/windows|win64|win32|(^|[^a-z])win([^a-z]|$)|\.exe$|\.msi$/.test(name)) return 'windows';
-  if (/macos|darwin|(^|[^a-z])mac([^a-z]|$)|\.pkg$|\.dmg$/.test(name)) return 'macos';
-  if (/linux|ubuntu|debian|fedora|\.deb$|\.rpm$|\.appimage$|\.flatpak$/.test(name)) return 'linux';
-  return null;
+  return osFromName(name);
 }
 
 export type DownloadChoice<T> = { os: Os | null; asset: T };

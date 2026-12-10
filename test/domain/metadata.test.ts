@@ -47,8 +47,8 @@ describe('downloadChoices', () => {
     expect(pick(['x-1.0.0-x86_64-linux-gnu-dbgsym.ddeb', 'x-1.0.0-source.tar.xz'])).toEqual([]);
   });
 
-  // 名前の途中の src・source でプラグインの本体をソースと判定し、OS の推定とボタンから外さない (jqs)。
-  it('名前の途中に src を含むプラグインの本体は、ソースにせず OS を推定して選ぶ', () => {
+  // 名前に OS の語を持つプラグインの本体を、名前の src・source でソースと判定せず、OS の推定とボタンから外さない (jqs)。
+  it('名前に src を含み OS の語を持つプラグインの本体は、ソースにせず OS を推定して選ぶ', () => {
     expect(pick(['obs-src-switcher-1.0-windows.zip', 'obs-src-switcher-1.0-source.tar.xz'])).toEqual([
       ['windows', 'obs-src-switcher-1.0-windows.zip'],
     ]);
@@ -58,12 +58,19 @@ describe('downloadChoices', () => {
 describe('assetKind', () => {
   it.each([
     ['simple-white-noise-1.1.1-source.tar.xz', 'source'],
+    // 本番の掲載版 (allegromoltov/simple-pitchshift v1.1.3) のソースの一式。
+    ['simple-pitchshift-1.1.3-source-with-dependencies.tar.gz', 'source'],
+    ['Beauti-Source-0.11.2.zip', 'source'],
+    ['vertical-canvas-source.tar.xz', 'source'],
     ['x-src.zip', 'source'],
-    ['x-1.0-1.src.rpm', 'source'],
+    ['obs-studio-plugin-command-source-0.5.1-1.fc41.src.rpm', 'source'],
     ['simple-white-noise-1.1.1-x86_64-linux-gnu-dbgsym.ddeb', 'debug'],
     ['x-1.0.0-macos-universal-dSYMs.tar.xz', 'debug'],
     ['obs-src-switcher-1.0-windows.zip', 'plugin'],
-    ['source-clone-0.2.0-windows-x64.zip', 'plugin'],
+    ['source-clone-0.2.3-windows.zip', 'plugin'],
+    ['osi-src-link-0.7.6-windows-x64.zip', 'plugin'],
+    ['obs-command-source-0.5.1-obs28-macos-universal.pkg', 'plugin'],
+    ['obs-studio-plugin-command-source-0.5.1-1.fc41.x86_64.rpm', 'plugin'],
     ['simple-white-noise-1.1.1-x86_64-linux-gnu.deb', 'plugin'],
   ])('%s は %s', (name, expected) => {
     expect(assetKind(name)).toBe(expected);
