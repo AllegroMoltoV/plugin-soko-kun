@@ -669,26 +669,18 @@ const HEALTH_SYNC = `${HEALTH_KEY_PREFIX}sync`;
 // 起動の結果から、管理者に知らせる定期処理の異常を求める (課題 ufy)。どちらも、ログの report に残るだけでは気づけない。
 // 3sb の不具合は、同期の後の段が予算切れで止まり続けたまま、約 14 日のあいだ気づかれなかった。
 export function cronHealth(report: CronReport): CronHealth {
-  const health: CronHealth = { issues: [], clean: [] };
+  const health: CronHealth = [];
   if (report.stoppedBy?.startsWith('budget_')) {
-    health.issues.push({
-      key: HEALTH_BUDGET,
-      subject: '同期の後の段が予算切れで止まりました',
-      detail: report.stoppedBy,
-    });
-  } else {
-    health.clean.push(HEALTH_BUDGET);
+    health.push({ key: HEALTH_BUDGET, subject: '同期の後の段が予算切れで止まりました', detail: report.stoppedBy });
   }
   // 成功が 0 件で、GitHub 全体の障害とみなす件数以上に失敗した起動。コードの不具合で全件が失敗しても、定期処理そのものは
-  // 成功で終わるため。成功も失敗も無い起動 (同期の対象が無い、予算が無い、レート制限) では判定しない。
+  // 成功で終わるため。成功も失敗も無い起動 (同期の対象が無い、予算が無い、レート制限) は異常としない。
   if (report.synced === 0 && report.failed >= SYNC_OUTAGE_FAILURES) {
-    health.issues.push({
+    health.push({
       key: HEALTH_SYNC,
       subject: '同期がすべて失敗しました',
       detail: `成功 0 件、失敗 ${report.failed} 件`,
     });
-  } else if (report.synced > 0) {
-    health.clean.push(HEALTH_SYNC);
   }
   return health;
 }

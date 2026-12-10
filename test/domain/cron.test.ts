@@ -1157,27 +1157,26 @@ describe('定期処理の異常の判定', () => {
     d1Queries: 0,
   };
 
-  it('同期の後の段が予算切れで止まった起動を異常とし、同期が成功した起動は同期の正常として数える', () => {
-    const health = cronHealth({ ...base, stoppedBy: 'budget_d1' });
-    expect(health.issues).toEqual([expect.objectContaining({ key: 'h:budget', detail: 'budget_d1' })]);
-    expect(health.clean).toEqual(['h:sync']);
+  it('同期の後の段が予算切れで止まった起動を異常とする', () => {
+    expect(cronHealth({ ...base, stoppedBy: 'budget_d1' })).toEqual([
+      expect.objectContaining({ key: 'h:budget', detail: 'budget_d1' }),
+    ]);
   });
 
   it('成功が 0 件で、GitHub 全体の障害とみなす件数以上に失敗した起動を、同期の異常とする', () => {
-    const health = cronHealth({ ...base, synced: 0, failed: SYNC_OUTAGE_FAILURES, stoppedBy: 'github_unavailable' });
-    expect(health.issues).toEqual([expect.objectContaining({ key: 'h:sync' })]);
-    expect(health.clean).toEqual(['h:budget']);
+    expect(cronHealth({ ...base, synced: 0, failed: SYNC_OUTAGE_FAILURES, stoppedBy: 'github_unavailable' })).toEqual([
+      expect.objectContaining({ key: 'h:sync' }),
+    ]);
   });
 
-  it('同期の成功も、障害とみなす件数の失敗も無い起動では、同期の異常も正常も判定しない', () => {
+  it('同期が成功した起動と、成功も障害とみなす件数の失敗も無い起動は、異常としない', () => {
     for (const report of [
+      base,
       { ...base, synced: 0, failed: 0 },
       { ...base, synced: 0, failed: SYNC_OUTAGE_FAILURES - 1 },
       { ...base, synced: 0, failed: 0, stoppedBy: 'github_rate_limited' },
     ]) {
-      const health = cronHealth(report);
-      expect(health.issues).toEqual([]);
-      expect(health.clean).toEqual(['h:budget']);
+      expect(cronHealth(report)).toEqual([]);
     }
   });
 });
