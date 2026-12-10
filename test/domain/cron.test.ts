@@ -1157,7 +1157,7 @@ describe('定期処理の異常の判定', () => {
     d1Queries: 0,
   };
 
-  it('同期の後の段が予算切れで止まった起動を異常とする', () => {
+  it('予算切れで途中で止まった起動を異常とする', () => {
     expect(cronHealth({ ...base, stoppedBy: 'budget_d1' })).toEqual([
       expect.objectContaining({ key: 'h:budget', detail: 'budget_d1' }),
     ]);

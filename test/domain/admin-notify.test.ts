@@ -156,7 +156,7 @@ describe('運営者以外の作者の登録の通知', () => {
 // 定期処理の異常 (課題 ufy)。危険側は、異常がログに残るだけで気づけないことと、同じ異常が起動のたびに届くこと。
 describe('定期処理の異常の通知', () => {
   const budgetIssue: CronHealth = [
-    { key: 'h:budget', subject: '同期の後の段が予算切れで止まりました', detail: 'budget_d1' },
+    { key: 'h:budget', subject: '定期処理が予算切れで途中で止まりました', detail: 'budget_d1' },
   ];
   const backdate = (hours: number) =>
     env.DB.prepare("UPDATE admin_notifications SET notified_at = ? WHERE key = 'h:budget'")
@@ -167,7 +167,7 @@ describe('定期処理の異常の通知', () => {
     const requests = discord();
     expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('sent');
     expect(requests[0]?.body.content).toContain('定期処理の異常を検知しました');
-    expect(requests[0]?.body.content).toContain('同期の後の段が予算切れで止まりました: budget_d1');
+    expect(requests[0]?.body.content).toContain('定期処理が予算切れで途中で止まりました: budget_d1');
     expect(await notifyAdmin(withWebhook, new Budget(), budgetIssue)).toBe('skipped_none');
     // 確認待ちも異常も無い起動では、記録を残す。
     expect(await notifyAdmin(withWebhook, new Budget())).toBe('skipped_none');

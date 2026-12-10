@@ -671,7 +671,7 @@ const HEALTH_SYNC = `${HEALTH_KEY_PREFIX}sync`;
 export function cronHealth(report: CronReport): CronHealth {
   const health: CronHealth = [];
   if (report.stoppedBy?.startsWith('budget_')) {
-    health.push({ key: HEALTH_BUDGET, subject: '同期の後の段が予算切れで止まりました', detail: report.stoppedBy });
+    health.push({ key: HEALTH_BUDGET, subject: '定期処理が予算切れで途中で止まりました', detail: report.stoppedBy });
   }
   // 成功が 0 件で、GitHub 全体の障害とみなす件数以上に失敗した起動。コードの不具合で全件が失敗しても、定期処理そのものは
   // 成功で終わるため。成功も失敗も無い起動 (同期の対象が無い、予算が無い、レート制限) は異常としない。
