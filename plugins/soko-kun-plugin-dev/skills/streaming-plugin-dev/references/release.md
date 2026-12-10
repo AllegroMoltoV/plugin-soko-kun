@@ -103,7 +103,7 @@ Users can verify downloads with `gh attestation verify` too. Showing them how is
 Anyone with write access to the repository can push a tag and create a release, and the release workflow from obs-plugintemplate runs for a tag on any commit (`on.push.tags: ['*']`). A ruleset on `main` alone does not stop a release built from a commit on another branch. Plugin Soko-kun holds a new version for an administrator when its tag points to a commit that is not on the default branch (`tag-not-on-default-branch`), and recommends protecting the default branch and release tags (`repository-protection`).
 
 - Tag every release on a commit of the default branch.
-- Protect the default branch with a ruleset that blocks deletion and force pushes and requires a pull request with at least one approval.
+- Protect the default branch with a ruleset that targets `~DEFAULT_BRANCH` (or `~ALL`), blocks deletion and force pushes, and requires a pull request with at least one approval. `repository-protection` does not count a ruleset that names the branch, such as `main`.
 - With the author's approval, add a tag ruleset that lets only repository admins create, update, or delete tags. This stops tags pushed with git by other people or by a leaked token without admin rights. Whether it also stops a tag created from the release page or the Releases API has not been confirmed.
 
 ```sh
@@ -126,6 +126,6 @@ The GitHub REST reference does not list the numeric IDs of repository roles. A r
 
 If `main` is protected by a ruleset that requires one approving review, the author cannot approve their own pull request and cannot merge it.
 
-For an author who develops alone, add the Repository admin role (`"actor_type": "RepositoryRole"`, `"actor_id": 5`) to the bypass list of the branch ruleset with `"bypass_mode": "pull_request"` ("For pull requests only" on the rules page). The author still opens a pull request for every change and can merge it without an approval. Force pushes and deletion stay blocked. This setting meets `repository-protection`. Do not use `"bypass_mode": "always"` ("Always allow"), which also allows force pushes and deletion.
+For an author who develops alone, add the Repository admin role (`"actor_type": "RepositoryRole"`, `"actor_id": 5`) to the bypass list of the branch ruleset with `"bypass_mode": "pull_request"` ("For pull requests only" on the rules page). The author still opens a pull request for every change. After the author agrees to the merge, run `gh pr merge <n> --admin` with a merge method that the repository allows, such as `--squash`. The pull request is merged without an approving review. Force pushes and deletion stay blocked. The branch ruleset still counts toward `repository-protection` with this bypass. Do not use `"bypass_mode": "always"` ("Always allow"), which also allows force pushes and deletion.
 
 On the GitHub Free plan, rulesets cannot be used for private repositories (the API returns 403).
