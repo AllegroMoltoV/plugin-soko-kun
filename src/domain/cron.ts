@@ -9,7 +9,14 @@ import { runPreviews } from '../previews';
 import { NETWORK_PENDING } from '../review/network';
 import { ScannerRateLimitedError, type ScanOutcome, scanWithMalwareBazaar } from '../scanners';
 import { runTranslations } from '../translate';
-import { type AdminNotify, NOTIFY_QUERIES, NOTIFY_RESERVE, notifyAdmin } from './admin-notify';
+import {
+  type AdminNotify,
+  type CronHealth,
+  HEALTH_KEY_PREFIX,
+  NOTIFY_QUERIES,
+  NOTIFY_RESERVE,
+  notifyAdmin,
+} from './admin-notify';
 import { loadAllViews } from './catalog';
 import { inferOs } from './metadata';
 import { type ReadmeFetch, readmeWatchStatement } from './readme-watch';
@@ -656,6 +663,28 @@ async function dispatchVerify(env: Env, budget: Budget): Promise<VerifyDispatch>
   }
 }
 
+const HEALTH_BUDGET = `${HEALTH_KEY_PREFIX}budget`;
+const HEALTH_SYNC = `${HEALTH_KEY_PREFIX}sync`;
+
+// 起動の結果から、管理者に知らせる定期処理の異常を求める (課題 ufy)。どちらも、ログの report に残るだけでは気づけない。
+// 3sb の不具合は、同期の後の段が予算切れで止まり続けたまま、約 14 日のあいだ気づかれなかった。
+export function cronHealth(report: CronReport): CronHealth {
+  const health: CronHealth = [];
+  if (report.stoppedBy?.startsWith('budget_')) {
+    health.push({ key: HEALTH_BUDGET, subject: '定期処理が予算切れで途中で止まりました', detail: report.stoppedBy });
+  }
+  // 成功が 0 件で、GitHub 全体の障害とみなす件数以上に失敗した起動。コードの不具合で全件が失敗しても、定期処理そのものは
+  // 成功で終わるため。成功も失敗も無い起動 (同期の対象が無い、予算が無い、レート制限) は異常としない。
+  if (report.synced === 0 && report.failed >= SYNC_OUTAGE_FAILURES) {
+    health.push({
+      key: HEALTH_SYNC,
+      subject: '同期がすべて失敗しました',
+      detail: `成功 0 件、失敗 ${report.failed} 件`,
+    });
+  }
+  return health;
+}
+
 export async function runCron(env: Env, budget = new Budget()): Promise<CronReport> {
   const report: CronReport = {
     scanned: 0,
@@ -704,7 +733,7 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
   budget.release();
   report.verifyDispatch = await dispatchVerify(env, budget);
   // 通知は起動の後に置き、通知の失敗で起動が止まらないようにする。notifyAdmin は例外を投げない。
-  report.adminNotify = await notifyAdmin(env, budget);
+  report.adminNotify = await notifyAdmin(env, budget, cronHealth(report));
   report.subrequests = budget.subrequests;
   report.d1Queries = budget.d1Queries;
   return report;
