@@ -715,7 +715,7 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
       else throw error;
     }
     // 同期の量はプラグインの数に比例するため、同期の間は後段の D1 の分も取り分け、プラグインが増えても後段が毎回動くようにする。
-    // 同期は 1 件ごとに SYNC_QUERIES の残りを確かめてから入るため、取り分けに食い込まない。外部呼び出しは取り分けない。
+    // 同期は 1 件ごとに SYNC_QUERIES の残りを確かめてから入るため、取り分けに食い込まない。後段の外部呼び出しは取り分けない。
     // 検査の間の取り分けと合わせると、照会が多い起動で新しい版の検査が始まらなくなるため (sd0 と同じ型の退行)。
     budget.reserve(FINAL_RESERVE, FINAL_QUERIES + POST_SYNC_QUERIES);
     await runSync(env, budget, report);
