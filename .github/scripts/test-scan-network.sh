@@ -43,12 +43,15 @@ done
 exec "${real_grep}" "\$@"
 EOF
 chmod +x "${work}/shim/grep"
-# $1 の引数を含む grep の呼び出しを失敗させ、スクリプトが非 0 で終わり、標準エラーに $2 を含むことを確かめる。
+# $1 の引数を含む grep の呼び出しを失敗させ、スクリプトが非 0 で終わり、標準出力に何も書かず、標準エラーに $2 を含むことを
+# 確かめる。verify.yaml は終了コードを捨て、標準出力を JSON として読めた版を done にするため、失敗の判定は標準出力が空であることに頼る。
 expect_grep_failure() {
   local errors status=0
-  errors="$(FAIL_ON="$1" PATH="${work}/shim:${PATH}" bash "${script}" "${work}/src" 2>&1 > /dev/null)" || status=$?
-  if [ "${status}" -eq 0 ] || [[ "${errors}" != *"$2"* ]]; then
-    echo "scan-network.sh (grep failure on $1): expected a non-zero exit with \"$2\", got exit ${status}: ${errors}" >&2
+  FAIL_ON="$1" PATH="${work}/shim:${PATH}" bash "${script}" "${work}/src" > "${work}/stdout" 2> "${work}/stderr" || status=$?
+  errors="$(cat "${work}/stderr")"
+  if [ "${status}" -eq 0 ] || [ -s "${work}/stdout" ] || [[ "${errors}" != *"$2"* ]]; then
+    echo "scan-network.sh (grep failure on $1): expected a non-zero exit, empty stdout, and \"$2\" on stderr," \
+      "got exit ${status}, $(wc -c < "${work}/stdout") bytes on stdout: ${errors}" >&2
     exit 1
   fi
 }
