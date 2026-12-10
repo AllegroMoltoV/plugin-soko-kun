@@ -73,6 +73,8 @@ describe('assetKind', () => {
     // プラグインの名前に OS の語を含むソースの一式。
     ['win-capture-audio-2.2.3-source-with-dependencies.tar.gz', 'source'],
     ['obs-foo-1.0-source-macos-universal.tar.xz', 'source'],
+    // 版の番号が無く OS の語を含む名前は、拡張子の直前の語でだけソースと分かる。
+    ['win-capture-audio-source.tar.gz', 'source'],
     ['Beauti-Source-0.11.2.zip', 'source'],
     ['vertical-canvas-source.tar.xz', 'source'],
     ['x-src.zip', 'source'],
