@@ -1,6 +1,6 @@
 // README から取り出す概要に、HTML の要素として解釈されうる文字列を残さない。
 import { describe, expect, it } from 'vitest';
-import { cmakeReferencesLibobs, downloadChoices, inferOs, summarizeReadme } from '../../src/domain/metadata';
+import { assetKind, cmakeReferencesLibobs, downloadChoices, inferOs, summarizeReadme } from '../../src/domain/metadata';
 
 // 詳細ページのダウンロードボタンが、デバッグ用のシンボルやソースを指さず、OS ごとに本体を指す (85s)。
 describe('downloadChoices', () => {
@@ -45,6 +45,28 @@ describe('downloadChoices', () => {
 
   it('デバッグ用とソースしかなければ空を返す', () => {
     expect(pick(['x-1.0.0-x86_64-linux-gnu-dbgsym.ddeb', 'x-1.0.0-source.tar.xz'])).toEqual([]);
+  });
+
+  // 名前の途中の src・source でプラグインの本体をソースと判定し、OS の推定とボタンから外さない (jqs)。
+  it('名前の途中に src を含むプラグインの本体は、ソースにせず OS を推定して選ぶ', () => {
+    expect(pick(['obs-src-switcher-1.0-windows.zip', 'obs-src-switcher-1.0-source.tar.xz'])).toEqual([
+      ['windows', 'obs-src-switcher-1.0-windows.zip'],
+    ]);
+  });
+});
+
+describe('assetKind', () => {
+  it.each([
+    ['simple-white-noise-1.1.1-source.tar.xz', 'source'],
+    ['x-src.zip', 'source'],
+    ['x-1.0-1.src.rpm', 'source'],
+    ['simple-white-noise-1.1.1-x86_64-linux-gnu-dbgsym.ddeb', 'debug'],
+    ['x-1.0.0-macos-universal-dSYMs.tar.xz', 'debug'],
+    ['obs-src-switcher-1.0-windows.zip', 'plugin'],
+    ['source-clone-0.2.0-windows-x64.zip', 'plugin'],
+    ['simple-white-noise-1.1.1-x86_64-linux-gnu.deb', 'plugin'],
+  ])('%s は %s', (name, expected) => {
+    expect(assetKind(name)).toBe(expected);
   });
 });
 

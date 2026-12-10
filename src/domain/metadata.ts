@@ -13,9 +13,10 @@ export type Category = (typeof CATEGORIES)[number];
 export const OS_VALUES = ['windows', 'macos', 'linux'] as const;
 export type Os = (typeof OS_VALUES)[number];
 
-// ソースの一式。OS を推定せず、ダウンロードボタンにもしない。
+// ソースの一式。OS を推定せず、ダウンロードボタンにもしない。OBS のプラグインのテンプレートは *-source.tar.xz を出す。
+// 名前に source か src を含むプラグインの本体 (obs-src-switcher-1.0-windows.zip など) を除かないよう、拡張子の直前の語だけで判定する。
 export function isSourceAsset(assetName: string): boolean {
-  return /(^|[^a-z])(source|src)([^a-z]|$)/.test(assetName.toLowerCase());
+  return /(^|[^a-z])(source|src)(\.[a-z0-9]+)*$/.test(assetName.toLowerCase());
 }
 
 // デバッグ用のシンボルの配布物。OBS のプラグインのテンプレートは *-dbgsym.ddeb と macOS の *-dSYMs.tar.xz を出す。
@@ -23,6 +24,15 @@ export function isSourceAsset(assetName: string): boolean {
 export function isDebugAsset(assetName: string): boolean {
   const name = assetName.toLowerCase();
   return /dbgsym|debuginfo|debugsource|dsym/.test(name) || /\.(ddeb|pdb)$/.test(name);
+}
+
+export type AssetKind = 'plugin' | 'debug' | 'source';
+
+// 配布物の種類。デバッグ用のシンボルとソースの一式は、利用者が入れるプラグインの本体ではない。
+export function assetKind(assetName: string): AssetKind {
+  if (isDebugAsset(assetName)) return 'debug';
+  if (isSourceAsset(assetName)) return 'source';
+  return 'plugin';
 }
 
 export function inferOs(assetName: string): Os | null {
@@ -41,7 +51,7 @@ export type DownloadChoice<T> = { os: Os | null; asset: T };
 // OS を推定できる配布物が無ければ、残りの辞書順の先頭を os: null の 1 つで返す。残りも無ければ空を返す。
 export function downloadChoices<T extends { name: string; os: Os | null }>(assets: T[]): DownloadChoice<T>[] {
   const candidates = assets
-    .filter((asset) => !isDebugAsset(asset.name) && !isSourceAsset(asset.name))
+    .filter((asset) => assetKind(asset.name) === 'plugin')
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const byOs = OS_VALUES.flatMap((os) => {
     const asset = candidates.find((candidate) => candidate.os === os);

@@ -2,7 +2,7 @@
 import type { Env } from '../env';
 import { detectLang, type TranslationLang } from '../translate';
 import { type Declarations, hasRestrictedAssets, isPaid, readDeclarations } from './declarations';
-import type { Category, Os } from './metadata';
+import { type Category, isDebugAsset, type Os } from './metadata';
 import {
   type AttestationResult,
   attestationResultSql,
@@ -504,7 +504,15 @@ async function loadViews(env: Env, pluginId?: string, waits?: Map<string, AdminW
       licenseOpen: listedCheck?.license_state === 'passed',
       declarations: listedDeclarations,
       category: plugin.category,
-      os: [...new Set(listedAssets.map((asset) => asset.os).filter((os): os is Os => os !== null))].sort(),
+      // デバッグ用のシンボルの配布物は対応 OS に数えない。その OS の配布物がデバッグ用だけのプラグインを、その OS に対応すると示さないため。
+      os: [
+        ...new Set(
+          listedAssets
+            .filter((asset) => !isDebugAsset(asset.name))
+            .map((asset) => asset.os)
+            .filter((os): os is Os => os !== null),
+        ),
+      ].sort(),
       status: status.status,
       reason: status.reason,
       suspendedReason: plugin.suspended_reason,

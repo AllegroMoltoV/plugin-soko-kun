@@ -54,7 +54,7 @@
 | 値 | 推定の規則 |
 | --- | --- |
 | 表示名 | `.soko-kun/config.json` の `name`。無ければリポジトリ名。外部データ |
-| 対応 OS | 作者が `.soko-kun/config.json` の `os` で宣言していれば、宣言した OS の配布物と、OS を推定できない配布物 (値が NULL のもの) を掲載し、宣言の外の OS と推定した配布物は画面と MCP に出さない。宣言が無ければ、配布物の名前に含まれる語と拡張子から推定する。語の例は `windows`・`win64`・`macos`・`darwin`・`ubuntu`・`linux`。名前に `source` または `src` を含む配布物は対象外で、値は NULL |
+| 対応 OS | 作者が `.soko-kun/config.json` の `os` で宣言していれば、宣言した OS の配布物と、OS を推定できない配布物 (値が NULL のもの) を掲載し、宣言の外の OS と推定した配布物は画面と MCP に出さない。宣言が無ければ、配布物の名前に含まれる語と拡張子から推定する。語の例は `windows`・`win64`・`macos`・`darwin`・`ubuntu`・`linux`。拡張子の直前の語が `source` か `src` の配布物 (ソースの一式。テンプレートの `*-source.tar.xz` など) は対象外で、値は NULL。名前の途中の `source`・`src` では判定しない。`obs-src-switcher-1.0-windows.zip` のような本体をソースとみなさないためである。プラグインの対応 OS には、デバッグ用のシンボルの配布物 (名前に `dbgsym`・`debuginfo`・`debugsource`・`dsym` を含むもの、`.ddeb`・`.pdb` で終わるもの) の OS を数えない。`get_plugin` の `files` の各要素は、本体を `kind: plugin`、デバッグ用のシンボルを `debug`、ソースの一式を `source` で区別する |
 | 概要 | リポジトリの description。空なら README の最初の段落を平文にした 300 文字以内の文字列。いずれも外部データ |
 | カテゴリ | 作者が `submit_plugin` の引数 `category` で選んだ値。選ばなかった場合は、リポジトリ名と概要に含まれる語から推定する。値は下表のいずれか。管理者は管理コマンドで値を直せる |
 
