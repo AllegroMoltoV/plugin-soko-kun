@@ -112,8 +112,8 @@ interface SyncRow {
   images_tag: string | null;
   latest_tag: string | null;
   latest_release_id: number | null;
-  // 掲載中の版より新しく、まだ掲載していない版がある。確認待ちの間は概要を追従させない (ADR 0013)。
-  has_pending: number;
+  // 止めていない版で最後に掲載したものより新しく、まだ掲載していない版か止めた版がある。この間は概要を追従させない (ADR 0013)。
+  has_pending_or_suspended: number;
 }
 
 // プラグイン 1 件の同期に必要な外部呼び出しの最大数: リポジトリ、リリース、コミットの解決、画像の一覧とダウンロード 2 件、buildspec.json。
@@ -171,11 +171,11 @@ async function syncOne(env: Env, budget: Budget, github: GitHubClient, row: Sync
 
   const statements: D1PreparedStatement[] = [];
   const latest = await github.getLatestRelease(repo.owner.login, repo.name, row.releases_etag ?? undefined);
-  // 新しい版が来た同期と、確認待ちの版がある間は、description を概要に追従させない。
+  // 新しい版が来た同期と、確認待ちの版か止めた版がある間は、description を概要に追従させない。
   // 乗っ取ったアカウントで、新しい版と同時に概要へ誘導の文言を書く経路を止めるため。
   const newRelease =
     latest?.release !== null && latest?.release !== undefined && latest.release.id !== row.latest_release_id;
-  const freezeSummary = row.has_pending === 1 || newRelease;
+  const freezeSummary = row.has_pending_or_suspended === 1 || newRelease;
   statements.push(
     // 概要は description が空でなければ追従させ、空なら登録時の概要 (README から作ったものを含む) を残す。
     env.DB.prepare(
@@ -431,13 +431,18 @@ export async function runSync(env: Env, budget: Budget, report: CronReport): Pro
        (SELECT r.tag FROM releases r WHERE r.plugin_id = p.id ORDER BY r.published_at DESC LIMIT 1) AS latest_tag,
        (SELECT r.github_release_id FROM releases r WHERE r.plugin_id = p.id ORDER BY r.published_at DESC LIMIT 1)
          AS latest_release_id,
-       EXISTS (SELECT 1 FROM releases r JOIN release_checks c ON c.github_release_id = r.github_release_id
-         WHERE r.plugin_id = p.id AND c.legacy = 0
-           AND NOT EXISTS (SELECT 1 FROM listing_periods l WHERE l.github_release_id = r.github_release_id)
-           AND NOT EXISTS (SELECT 1 FROM release_suspensions s WHERE s.github_release_id = r.github_release_id)
+       -- 止めていない版で最後に掲載したものより新しい、確認待ちの版か止めた版。止めた版は、掲載していた版も含む。
+       -- 侵害の対応で版を止めた後も、それより新しい版が掲載されるまで概要を固定するため。
+       EXISTS (SELECT 1 FROM releases r
+         WHERE r.plugin_id = p.id
            AND r.published_at > COALESCE((SELECT max(r2.published_at) FROM releases r2
-             JOIN listing_periods l2 ON l2.github_release_id = r2.github_release_id WHERE r2.plugin_id = p.id), '')
-       ) AS has_pending
+             JOIN listing_periods l2 ON l2.github_release_id = r2.github_release_id
+             WHERE r2.plugin_id = p.id
+               AND NOT EXISTS (SELECT 1 FROM release_suspensions s2 WHERE s2.github_release_id = r2.github_release_id)), '')
+           AND (EXISTS (SELECT 1 FROM release_suspensions s WHERE s.github_release_id = r.github_release_id)
+             OR (EXISTS (SELECT 1 FROM release_checks c WHERE c.github_release_id = r.github_release_id AND c.legacy = 0)
+               AND NOT EXISTS (SELECT 1 FROM listing_periods l WHERE l.github_release_id = r.github_release_id)))
+       ) AS has_pending_or_suspended
      FROM plugins p ORDER BY p.last_synced_at LIMIT 20`,
   ).all<SyncRow>();
   let consecutiveFailures = 0;
