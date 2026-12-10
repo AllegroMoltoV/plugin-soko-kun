@@ -103,6 +103,13 @@ const scannerHandlers = (counter: { mb: number }) => [
   }),
 ];
 
+// リポジトリに buildspec.json が無い。同期は OBS の版を読めなかったものとして記録し、同期を続ける。
+const buildspecNotFound = () =>
+  http.get(
+    'https://api.github.com/repos/:owner/:repo/contents/buildspec.json',
+    () => new HttpResponse(null, { status: 404 }),
+  );
+
 describe('runCron', () => {
   it('管理者が停止したプラグインは、同期と検査の後も停止のまま', async () => {
     await registerFixture();
@@ -372,11 +379,11 @@ describe('runCron の新しい版の検査と同期の優先', () => {
       http.get(`${base}/git/trees/:ref`, fail),
       http.get(`${base}/rulesets`, fail),
     ];
-    network.use(...syncHandlers(), ...failing);
+    network.use(...syncHandlers(), buildspecNotFound(), ...failing);
     const first = await runCron(env);
     await env.DB.prepare("UPDATE plugins SET last_synced_at = '2000-01-01T00:00:00Z'").run();
     network.resetHandlers();
-    network.use(...syncHandlers(), ...failing);
+    network.use(...syncHandlers(), buildspecNotFound(), ...failing);
     const second = await runCron(env);
     expect((await checkState())?.review_attempts).toBe(2);
     expect(first.synced).toBeGreaterThanOrEqual(1);
@@ -704,7 +711,7 @@ describe('同期の D1 の予算', () => {
   async function syncUsingFourQueries(): Promise<void> {
     await registerFixture();
     await env.DB.prepare('UPDATE plugins SET releases_etag = NULL, images_tag = NULL').run();
-    network.use(repoById(), ...githubHandlers(), ...imageHandlers());
+    network.use(repoById(), ...githubHandlers(), ...imageHandlers(), buildspecNotFound());
   }
 
   it('同期 1 件の分が残っていなければ、予算切れの例外を投げずに同期を見送る', async () => {
