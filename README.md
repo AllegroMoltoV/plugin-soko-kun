@@ -161,7 +161,7 @@ Claude Code のセッションの中では、`/plugin marketplace add AllegroMol
 
 ### AI 利用開示
 
-本サービスと作者向けのスキルは、ほぼすべての工程を Anthropic Claude Code で開発しました。Codex からの利用の確認には、OpenAI Codex を使用しました。スキルは、作者が OBS Studio のプラグインを作った記録をもとにしています。作者は要件と設計の方針を決め、Web の画面と文書を確認しています。マージ・配備・リリースは、別の Claude Code のエージェントによる独立したレビューを経て行います。
+本サービスとプラグインの作者向けのスキルは、ほぼすべての工程を Anthropic Claude Code で開発しました。Codex からの利用の確認には、OpenAI Codex を使用しました。スキルは、作者が OBS Studio のプラグインを作った記録をもとにしています。作者は要件と設計の方針を決め、Web の画面と文書を確認しています。マージ・配備・リリースは、別の Claude Code のエージェントによる独立したレビューを経て行います。
 
 ### 謝辞
 
