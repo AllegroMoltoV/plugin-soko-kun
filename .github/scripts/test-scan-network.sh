@@ -60,11 +60,14 @@ expect_grep_failure() {
 expect_grep_failure -rlIEZ 'grep failed while listing candidates (exit 2)'
 expect_grep_failure -nHIEZ 'grep failed while matching'
 
-# 引数が空のとき、cd "" が何もせずに成功して現在のディレクトリを探さず、スクリプトが失敗すること。
+# 引数が空のとき、現在のディレクトリを探さず、スクリプト自身の検査で失敗すること。bash 5.2 以前の cd "" は何もせずに成功し、
+# bash 5.3 の cd は空の引数を失敗にする。CI の bash 5.3 でも検査を外したことを検出できるよう、検査の文が出ることも確かめる。
 status=0
 (cd "${work}/src" && bash "${script}" "") > "${work}/stdout" 2> "${work}/stderr" || status=$?
-if [ "${status}" -eq 0 ] || [ -s "${work}/stdout" ]; then
-  echo "scan-network.sh (empty argument): expected a non-zero exit and empty stdout, got exit ${status}: $(cat "${work}/stdout")" >&2
+errors="$(cat "${work}/stderr")"
+if [ "${status}" -eq 0 ] || [ -s "${work}/stdout" ] || [[ "${errors}" != *"the source directory is empty"* ]]; then
+  echo "scan-network.sh (empty argument): expected a non-zero exit, empty stdout, and \"the source directory is empty\" on stderr," \
+    "got exit ${status}, $(wc -c < "${work}/stdout") bytes on stdout: ${errors}" >&2
   exit 1
 fi
 

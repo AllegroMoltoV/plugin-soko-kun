@@ -37,7 +37,8 @@ fail() {
   echo "scan-network.sh: $1" >&2
   exit 1
 }
-# 引数が空だと cd "" が何もせずに成功し、現在のディレクトリを探してしまう。
+# 引数が空だと、bash 5.2 以前の cd "" は何もせずに成功し、現在のディレクトリを探してしまう。bash 5.3 の cd は空の引数を
+# 失敗にするが、bash の版に頼らずに止める。
 [ -n "${dir}" ] || fail "the source directory is empty"
 # CDPATH が export されていると、相対パスへの cd が別のディレクトリへ移り、移った先を標準出力に書いて JSON を壊す。
 unset CDPATH
