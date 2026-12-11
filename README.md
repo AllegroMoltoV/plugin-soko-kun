@@ -50,7 +50,7 @@ To report a vulnerability in this service, use [private vulnerability reporting]
 
 ### Claude Code skill for plugin authors
 
-This repository is also a Claude Code plugin marketplace. Its plugin `soko-kun-plugin-dev` contains the skill `streaming-plugin-dev`, which guides Claude Code through building an OBS Studio plugin: planning, scaffolding from obs-plugintemplate, verification in OBS and in CI, releases with build provenance attestations and immutable releases, and listing on this service. Install it from your shell:
+This repository is also a Claude Code plugin marketplace. Its plugin `soko-kun-plugin-dev` contains the skill `streaming-plugin-dev`, which describes the process of developing and publishing an OBS Studio plugin: planning, scaffolding from obs-plugintemplate, verification in OBS and in CI, releases with build provenance attestations and immutable releases, and listing on this service. Install it from your shell:
 
 ```sh
 claude plugin marketplace add AllegroMoltoV/plugin-soko-kun
@@ -131,7 +131,7 @@ codex mcp add plugin-soko-kun --url https://soko-kun.a11v.dev/mcp
 
 ### プラグインの作者向けの Claude Code のスキル
 
-このリポジトリは Claude Code のプラグインのマーケットプレイスを兼ねています。プラグイン `soko-kun-plugin-dev` には、スキル `streaming-plugin-dev` が入っています。このスキルにしたがって、Claude Code は OBS Studio のプラグインを作ります。企画、obs-plugintemplate からの雛形の作成、OBS と CI での検証、ビルドの来歴の証明と不変のリリース、本サービスへの掲載を扱います。シェルで次のコマンドを実行して導入します。
+このリポジトリは Claude Code のプラグインのマーケットプレイスを兼ねています。プラグイン `soko-kun-plugin-dev` には、スキル `streaming-plugin-dev` が入っています。このスキルは、OBS Studio のプラグインを開発し、公開するまでのプロセスを扱います。企画、obs-plugintemplate からの雛形の作成、OBS と CI での検証、ビルドの来歴の証明と不変のリリース、本サービスへの掲載を扱います。シェルで次のコマンドを実行して導入します。
 
 ```sh
 claude plugin marketplace add AllegroMoltoV/plugin-soko-kun
