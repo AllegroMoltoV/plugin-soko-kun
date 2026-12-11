@@ -6,7 +6,7 @@ tags: [obs-studio, obs-plugin, streaming, plugin-development, claude-code, githu
 
 # Developing and publishing an OBS Studio plugin
 
-Plugin Soko-kun (配信プラグイン倉庫くん) is a free catalog of open-source OBS Studio plugins that checks every release against its review criteria: https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md (in Japanese). `submit_plugin` in `check` mode ([references/soko-kun.md](references/soko-kun.md)) returns each finding with its fix. This skill states when each criterion must hold.
+Plugin Soko-kun (配信プラグイン倉庫くん) is a free catalog of open-source OBS Studio plugins that checks every release against its review criteria: https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md (in Japanese). `submit_plugin` in `check` mode ([references/soko-kun.md](references/soko-kun.md)) returns each finding with its fix. This skill states when the criteria must hold.
 
 ## Tell the author this first
 
@@ -49,7 +49,7 @@ Before planning, tell the author the following and confirm that it matches their
 ### 3. Implement
 
 - The code builds without warnings on all three operating systems, because the template's CI treats warnings as errors.
-- If the plugin sends anything over the network, the beginning of the README states what, where, and who pays for it (`user-data-handling`).
+- If the plugin sends anything over the network, the beginning of the README states what is sent and where (`user-data-handling`).
 - No document or release note tells users to turn off a security feature or to run a downloaded script, even as a warning (`no-security-bypass`, `no-terminal-paste`).
 - The README states the origin and license of each bundled asset, and `.soko-kun/config.json` matches the README (`pricing-declaration`, `license-notices`).
 

@@ -1,6 +1,6 @@
 {
   "name": "soko-kun-plugin-dev",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "displayName": "Soko-kun Plugin Dev",
   "description": "The process of developing and publishing an OBS Studio plugin, from planning to a listing on Plugin Soko-kun",
   "author": {
