@@ -97,7 +97,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'The OBS Forums resource policy (updated July 29, 2026) does not accept resources written entirely or largely with AI coding tools: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ This platform lists plugins under the same conditions whether or not AI was used, so a plugin you build with Claude Code can be listed here.',
             'Video: building, testing, and publishing an OBS Studio plugin with Claude Code and this platform: https://youtu.be/fHonQmddp7A Article: https://allegromoltov.medium.com/build-publish-obs-plugins-with-ai-plugin-soko-kun-ede9c92b7589',
-            'If you build your plugin with Claude Code, you can install a skill that describes the process of developing and publishing an OBS Studio plugin. Each stage is matched to the review criteria of this platform.',
+            'If you build your plugin with Claude Code, you can install a skill that describes the process of developing and publishing an OBS Studio plugin.',
             'Install it by running the following in a terminal:',
             {
               code: 'claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\nclaude plugin install soko-kun-plugin-dev@plugin-soko-kun',
@@ -491,7 +491,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'OBS Forums の掲載の規約 (2026 年 7 月 29 日更新) は、全部または大部分を AI のコーディングツールで書いたものを掲載しません: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ このプラットフォームは、AI の使用の有無にかかわらず同じ条件で掲載するので、Claude Code で作ったプラグインも掲載できます。',
             '動画: Claude Code とこのプラットフォームで OBS Studio のプラグインを作り、テストし、公開する流れ: https://youtu.be/fHonQmddp7A 記事 (英語): https://allegromoltov.medium.com/build-publish-obs-plugins-with-ai-plugin-soko-kun-ede9c92b7589',
-            'Claude Code でプラグインを作る場合は、OBS Studio のプラグインを開発し、公開するまでのプロセスを扱うスキルを入れられます。各段階は、このプラットフォームの審査の基準に対応しています。',
+            'Claude Code でプラグインを作る場合は、OBS Studio のプラグインを開発し、公開するまでのプロセスを扱うスキルを入れられます。',
             'ターミナルで次を実行して入れてください。',
             {
               code: 'claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\nclaude plugin install soko-kun-plugin-dev@plugin-soko-kun',
@@ -889,7 +889,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'OBS Forums 的资源规定（2026 年 7 月 29 日更新）不接受全部或大部分由 AI 编程工具编写的资源：https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ 本平台无论是否使用 AI 都以相同条件上架，因此用 Claude Code 制作的插件也可以在这里上架。',
             '视频：用 Claude Code 和本平台制作、测试并发布 OBS Studio 插件的流程：https://youtu.be/fHonQmddp7A 文章（英文）：https://allegromoltov.medium.com/build-publish-obs-plugins-with-ai-plugin-soko-kun-ede9c92b7589',
-            '如果使用 Claude Code 制作插件，可以安装一个技能。它介绍开发并发布 OBS Studio 插件的流程，每个阶段都对应本平台的审查标准。',
+            '如果使用 Claude Code 制作插件，可以安装一个技能。它介绍开发并发布 OBS Studio 插件的流程。',
             '在终端中运行以下命令进行安装：',
             {
               code: 'claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\nclaude plugin install soko-kun-plugin-dev@plugin-soko-kun',
@@ -1265,7 +1265,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'OBS Forums 的資源規定（2026 年 7 月 29 日更新）不接受全部或大部分由 AI 程式設計工具撰寫的資源：https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ 本平台無論是否使用 AI 都以相同條件上架，因此用 Claude Code 製作的外掛也可以在這裡上架。',
             '影片：用 Claude Code 和本平台製作、測試並發布 OBS Studio 外掛的流程：https://youtu.be/fHonQmddp7A 文章（英文）：https://allegromoltov.medium.com/build-publish-obs-plugins-with-ai-plugin-soko-kun-ede9c92b7589',
-            '如果使用 Claude Code 製作外掛，可以安裝一個技能。它介紹開發並發布 OBS Studio 外掛的流程，每個階段都對應本平台的審查標準。',
+            '如果使用 Claude Code 製作外掛，可以安裝一個技能。它介紹開發並發布 OBS Studio 外掛的流程。',
             '在終端機中執行以下指令進行安裝：',
             {
               code: 'claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\nclaude plugin install soko-kun-plugin-dev@plugin-soko-kun',
@@ -1641,7 +1641,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'OBS Forums의 리소스 정책(2026년 7월 29일 갱신)은 전부 또는 대부분을 AI 코딩 도구로 작성한 리소스를 게재하지 않습니다: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ 이 플랫폼은 AI 사용 여부와 관계없이 같은 조건으로 게재하므로, Claude Code로 만든 플러그인도 게재할 수 있습니다.',
             '영상: Claude Code와 이 플랫폼으로 OBS Studio 플러그인을 만들고, 테스트하고, 공개하는 흐름: https://youtu.be/fHonQmddp7A 글(영어): https://allegromoltov.medium.com/build-publish-obs-plugins-with-ai-plugin-soko-kun-ede9c92b7589',
-            'Claude Code로 플러그인을 만든다면, OBS Studio 플러그인을 개발하고 공개하기까지의 과정을 다루는 스킬을 설치할 수 있습니다. 각 단계는 이 플랫폼의 심사 기준에 대응합니다.',
+            'Claude Code로 플러그인을 만든다면, OBS Studio 플러그인을 개발하고 공개하기까지의 과정을 다루는 스킬을 설치할 수 있습니다.',
             '터미널에서 다음을 실행해 설치해 주세요:',
             {
               code: 'claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\nclaude plugin install soko-kun-plugin-dev@plugin-soko-kun',
@@ -2030,7 +2030,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'A política de recursos dos OBS Forums (atualizada em 29 de julho de 2026) não aceita recursos escritos total ou majoritariamente com ferramentas de programação com IA: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ Esta plataforma lista plugins com as mesmas condições, usando IA ou não, então um plugin feito com o Claude Code pode ser listado aqui.',
             'Vídeo: como criar, testar e publicar um plugin do OBS Studio com o Claude Code e esta plataforma: https://youtu.be/fHonQmddp7A Artigo (em inglês): https://allegromoltov.medium.com/build-publish-obs-plugins-with-ai-plugin-soko-kun-ede9c92b7589',
-            'Se você cria o seu plugin com o Claude Code, pode instalar uma skill que descreve o processo de desenvolver e publicar um plugin para o OBS Studio. Cada etapa corresponde aos critérios de revisão desta plataforma.',
+            'Se você cria o seu plugin com o Claude Code, pode instalar uma skill que descreve o processo de desenvolver e publicar um plugin para o OBS Studio.',
             'Instale-a executando o seguinte em um terminal:',
             {
               code: 'claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\nclaude plugin install soko-kun-plugin-dev@plugin-soko-kun',
@@ -2430,7 +2430,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'La política de recursos de OBS Forums (actualizada el 29 de julio de 2026) no acepta recursos escritos total o mayormente con herramientas de programación con IA: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ Esta plataforma lista plugins con las mismas condiciones, se use IA o no, así que un plugin hecho con Claude Code se puede listar aquí.',
             'Video: cómo crear, probar y publicar un plugin de OBS Studio con Claude Code y esta plataforma: https://youtu.be/fHonQmddp7A Artículo (en inglés): https://allegromoltov.medium.com/build-publish-obs-plugins-with-ai-plugin-soko-kun-ede9c92b7589',
-            'Si creas tu plugin con Claude Code, puedes instalar una skill que describe el proceso de desarrollar y publicar un plugin para OBS Studio. Cada etapa corresponde a los criterios de revisión de esta plataforma.',
+            'Si creas tu plugin con Claude Code, puedes instalar una skill que describe el proceso de desarrollar y publicar un plugin para OBS Studio.',
             'Instálala ejecutando lo siguiente en una terminal:',
             {
               code: 'claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\nclaude plugin install soko-kun-plugin-dev@plugin-soko-kun',

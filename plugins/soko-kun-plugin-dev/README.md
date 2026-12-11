@@ -4,7 +4,7 @@ A Claude Code plugin with one skill, `streaming-plugin-dev`, that describes the 
 
 ## What the skill does
 
-For each stage from planning to the listing, the skill states what must hold and the review criteria it meets: planning, scaffolding from the official [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate), implementation, verification in OBS Studio, tests in GitHub Actions, the release, and the listing. The conditions and their fixes come from Plugin Soko-kun's review and from `submit_plugin` in check mode.
+For each stage from planning to the listing, the skill states what must hold: planning, scaffolding from the official [obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate), implementation, verification in OBS Studio, tests in GitHub Actions, the release, and the listing. The conditions and their fixes come from Plugin Soko-kun's review and from `submit_plugin` in check mode.
 
 The skill follows the [listing conditions and review criteria](https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md) of Plugin Soko-kun. Before planning, it tells the author that a listed plugin is free to download and that anyone can use its code commercially under the conditions of its license.
 
@@ -28,8 +28,9 @@ When Claude Code follows the skill on your computer, it may access these service
 | Service | Purpose |
 | --- | --- |
 | GitHub (github.com and its subdomains, githubusercontent.com) through `git` and `gh` | Creating the plugin repository, pushing, running GitHub Actions, publishing releases, downloading release files, and reading the official template and the review criteria |
-| The obsproject repositories on GitHub (obs-plugintemplate, obs-studio, obs-deps) | Downloading the template, the OBS Studio source, and its prebuilt dependencies for local builds, as the official template does, and the official OBS Studio zip for a portable OBS |
-| Plugin Soko-kun MCP server (https://soko-kun.a11v.dev/mcp) | Checking the repository against the listing conditions and submitting the plugin, after the author signs in with GitHub |
+| The obsproject repositories on GitHub (obs-plugintemplate, obs-studio, obs-deps) | Downloading the template, the OBS Studio source, and its prebuilt dependencies for local builds, as the official template does |
+| obsproject.com and cdn-fastly.obsproject.com, or the obs-studio releases on GitHub | Downloading the official OBS Studio zip for a portable OBS |
+| Plugin Soko-kun (https://soko-kun.a11v.dev) | Reading the submit page, and checking the repository against the listing conditions and submitting the plugin through the MCP server (`/mcp`) after the author signs in with GitHub |
 
 When GitHub Actions runs the workflows in your plugin repository (the skill's test workflow, and the official template's build and release workflows), it may access these services:
 

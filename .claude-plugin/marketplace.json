@@ -9,7 +9,7 @@
     {
       "name": "soko-kun-plugin-dev",
       "source": "./plugins/soko-kun-plugin-dev",
-      "description": "A skill that describes the process of developing and publishing an OBS Studio plugin, with each stage matched to the review criteria of Plugin Soko-kun"
+      "description": "The process of developing and publishing an OBS Studio plugin, from planning to a listing on Plugin Soko-kun"
     }
   ]
 }
