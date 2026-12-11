@@ -2,7 +2,7 @@
 
 Criteria document: https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md
 
-Create the repository from https://github.com/obsproject/obs-plugintemplate . The template provides the CMake setup, the build and packaging scripts, and the GitHub Actions workflows for Windows, macOS, and Ubuntu. Its CI builds the release files from source (`ci-source-build`), so keep that path and never attach binaries built by hand. The template has several problems that showed up in almost every plugin built from it. Fix them in the first commits.
+With the author's approval, create the repository from https://github.com/obsproject/obs-plugintemplate . The template provides the CMake setup, the build and packaging scripts, and the GitHub Actions workflows for Windows, macOS, and Ubuntu. Its CI builds the release files from source (`ci-source-build`), so keep that path and never attach binaries built by hand. The template has several problems that showed up in almost every plugin built from it. Fix them in the first commits.
 
 ## Known problems in the template and their fixes
 

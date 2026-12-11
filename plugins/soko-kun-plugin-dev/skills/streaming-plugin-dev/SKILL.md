@@ -38,7 +38,7 @@ Get the author's explicit approval in the conversation before each of these oper
 - Changing repository settings, such as turning on immutable releases
 - Registering the plugin on Plugin Soko-kun with `submit_plugin` (the default `submit` mode)
 
-This list gives examples. Every other write outside the working tree, such as opening an issue in another repository or editing published release notes, also needs the author's approval.
+This list gives examples. Every other write to GitHub, Plugin Soko-kun, or another external service, such as opening an issue in another repository or editing published release notes, also needs the author's approval.
 
 Claude Code's auto mode classifier blocks several of these operations, such as creating a public repository, deleting tags, `gh release create`, and `gh pr merge --admin`. Do not look for a way around the block. Explain the operation, wait for the author's approval, and then run it. Keep local commands out of the same shell command as the external operation, so that a block does not also stop the local work. With the recommended ruleset for the default branch, which has no bypass actors, a merge does not need `--admin` (see [references/release.md](references/release.md#protect-the-default-branch)). To move an existing ruleset that requires an approval to that setting, follow [When the default branch ruleset requires an approval](references/release.md#when-the-default-branch-ruleset-requires-an-approval).
 
@@ -83,7 +83,7 @@ Done when:
 
 ### 2. Scaffold
 
-Create the repository from obs-plugintemplate and apply the fixes for its known problems. The template's release workflow does not create a release for a tag such as `v1.0.0`, and the CI still shows success. See [references/scaffold.md](references/scaffold.md) for the full list.
+With the author's approval, create the repository from obs-plugintemplate, and apply the fixes for its known problems. The template's release workflow does not create a release for a tag such as `v1.0.0`, and the CI still shows success. See [references/scaffold.md](references/scaffold.md) for the full list.
 
 Done when:
 

@@ -106,7 +106,7 @@ Plugin Soko-kun picks up new releases without a new submission. Call `list_my_pl
 | --- | --- | --- |
 | `listed` | Listed | Nothing |
 | `checking` | Checks or review not finished | Call again at each `checkAgainAfter` until the state changes |
-| `held` | Waiting for an administrator | Tell the author the blockers and their `fix`. For `review_serious`, the author can fix the serious findings and publish a new release. To explain an intended change, open an issue at https://github.com/AllegroMoltoV/plugin-soko-kun/issues |
+| `held` | Waiting for an administrator | Tell the author the blockers and their `fix`. For `review_serious`, the author can fix the serious findings and publish a new release. To explain an intended change, open an issue at https://github.com/AllegroMoltoV/plugin-soko-kun/issues with the author's approval |
 | `rejected` | A listing condition failed | Fix the blockers and publish a new release |
 | `suspended` | Stopped by an administrator, or malware detected | Read the blockers and contact the administrator |
 
@@ -129,7 +129,7 @@ While a new version is being checked or held, the previously listed version stay
 
 ## Updating and withdrawing
 
-Publish a new release to update the listing. To withdraw, make the repository private or delete it, or follow the steps on https://soko-kun.a11v.dev/report?lang=en .
+Publish a new release to update the listing. To withdraw, with the author's approval, make the repository private or delete it, or follow the steps on https://soko-kun.a11v.dev/report?lang=en .
 
 ## Renaming or transferring the repository
 
