@@ -113,39 +113,45 @@ The ruleset does not stop anyone who can open and merge pull requests with the a
 
 If the default branch ruleset requires one approving review, an author who develops alone cannot approve or merge their own pull request. Earlier guidance added the Repository admin role to the bypass list with `"bypass_mode": "pull_request"` ("For pull requests only" on the rules page) and merged with `gh pr merge <n> --admin`. That setting still counts toward `repository-protection`, but the approval stops nothing for an author who develops alone, and a merge with the bypass also skips the required checks.
 
-To move to the recommended setting, change only the approval count and the Repository admin exception, and keep every other rule and exception. The author can make the same change on `https://github.com/<owner>/<repo>/settings/rules`. With the API, run the commands below in a POSIX shell such as Git Bash. Windows PowerShell 5.1 breaks the quotes of the `--jq` expressions and saves `>` output as UTF-16. Write the files to a temporary folder outside the working tree, such as `dir=$(mktemp -d)`, so that they are not committed. If a command fails or writes an empty file, stop and tell the author.
+This change is for an author who develops alone. To move to the recommended setting, change only the approval count and the Repository admin exception, and keep every other rule and exception. The author can make the same change on `https://github.com/<owner>/<repo>/settings/rules`. With the API, follow the steps below.
 
-1. Find the rulesets that require an approval:
+- Run the commands in a POSIX shell such as Git Bash. Windows PowerShell 5.1 breaks the quotes of the `--jq` expressions and saves `>` output as UTF-16.
+- Create a folder outside the working tree with `mktemp -d`, tell the author its absolute path, and write every file below into it. Write the path itself in each command, because shell variables do not carry over between Claude Code's commands. Below, `<dir>` stands for that path.
+- If a command exits with an error, stop and tell the author.
+
+1. Save the active rules of the default branch, and list the rules that require an approval:
 
    ```sh
+   gh api --paginate repos/<owner>/<repo>/rules/branches/<default branch> > <dir>/rules-before.json
    gh api --paginate repos/<owner>/<repo>/rules/branches/<default branch> --jq '.[] | select(.type == "pull_request") | "\(.ruleset_id) \(.ruleset_source_type) \(.parameters.required_approving_review_count)"'
    ```
 
-   Each line shows the ruleset ID, where the ruleset is defined, and the approval count. Do steps 2 to 6 for each ruleset whose approval count is 1 or more. If the second field is not `Repository`, stop and tell the author: an organization or enterprise owner changes that ruleset. If other repository rulesets for the default branch also list the Repository admin role in `bypass_actors`, tell the author as well.
-2. Save the current setting in a form that can be sent back: `gh api repos/<owner>/<repo>/rulesets/<id> --jq '{name, target, enforcement, conditions, rules, bypass_actors}' > "$dir/ruleset-restore.json"`.
-3. Build the request body from the current ruleset. It keeps `name`, `target`, `enforcement`, `conditions`, and every rule and exception, sets the approval count to 0, and drops every entry for the Repository admin role (`RepositoryRole` 5), including one with `"bypass_mode": "always"`:
+   Each line shows the ruleset ID, where the ruleset is defined, and the approval count. Check every line before changing anything. If a second field is not `Repository`, stop and tell the author: an organization or enterprise owner changes that ruleset. If an approval count is 2 or more, stop: the repository expects reviews from collaborators, and the author keeps the approvals. Otherwise, confirm with the author that nobody else reviews pull requests in the repository, and do steps 2 to 6 for each ruleset whose approval count is 1.
+2. Save the ruleset in a form that can be sent back:
 
    ```sh
-   gh api repos/<owner>/<repo>/rulesets/<id> --jq '{name, target, enforcement, conditions, rules: [.rules[] | if .type == "pull_request" then .parameters.required_approving_review_count = 0 else . end], bypass_actors: [.bypass_actors[] | select((.actor_type == "RepositoryRole" and .actor_id == 5) | not)]}' > "$dir/ruleset-body.json"
+   gh api repos/<owner>/<repo>/rulesets/<id> --jq '{name, target, enforcement, conditions, rules, bypass_actors}' > <dir>/ruleset-<id>-restore.json
+   ```
+
+3. Build the request body from the same ruleset. It keeps `name`, `target`, `enforcement`, `conditions`, and every rule and exception, sets the approval count to 0, and drops every entry for the Repository admin role (`RepositoryRole` 5), including one with `"bypass_mode": "always"`:
+
+   ```sh
+   gh api repos/<owner>/<repo>/rulesets/<id> --jq '{name, target, enforcement, conditions, rules: [.rules[] | if .type == "pull_request" then .parameters.required_approving_review_count = 0 else . end], bypass_actors: [.bypass_actors[] | select((.actor_type == "RepositoryRole" and .actor_id == 5) | not)]}' > <dir>/ruleset-<id>-body.json
    ```
 
    Do not write the body by hand. `rules` and `bypass_actors` replace the whole lists, so a body with only some rules, or an empty `bypass_actors`, removes the rules and exceptions that the author added, such as required status checks or an exception for an automation app.
-4. Show the author what changes and what stays, and get the author's approval for the change:
+4. Show the author both files and explain the change: the approval count becomes 0, the listed Repository admin entries go away, and everything else stays. Point out which branches `conditions.ref_name` covers, because the change applies to all of them. Without the exception, every remaining rule applies to the author's own pull requests, so explain each rule type other than `deletion`, `non_fast_forward`, and `pull_request`:
+   - `required_status_checks`: each context must pass. A check from a workflow that skips some paths, such as the template's `paths-ignore: '**.md'`, stays pending and blocks the merge. Compare the contexts with the checks that ran on a recent pull request (`gh pr checks <n>`).
+   - Other types, such as `required_signatures`, `required_linear_history`, `required_deployments`, `code_scanning`, and `merge_queue`, also have to be satisfied before a merge.
+   - In `pull_request`, `"require_code_owner_review": true`, a non-empty `required_reviewers`, or `"require_last_push_approval": true` can still require a review from someone other than the author.
 
-   ```sh
-   gh api repos/<owner>/<repo>/rulesets/<id> --jq '{approval_count: [.rules[] | select(.type == "pull_request") | .parameters.required_approving_review_count], removed_bypass_actors: [.bypass_actors[] | select(.actor_type == "RepositoryRole" and .actor_id == 5)], kept_bypass_actors: [.bypass_actors[] | select((.actor_type == "RepositoryRole" and .actor_id == 5) | not)], review_parameters: [.rules[] | select(.type == "pull_request") | .parameters | {require_code_owner_review, required_reviewers, require_last_push_approval}], required_status_checks: [.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context], rule_types: [.rules[].type]}'
-   ```
-
-   The approval count becomes 0 and the removed exceptions go away. Everything else stays. Without the exception, every remaining rule applies to the author's own pull requests:
-   - Each context in `required_status_checks` must pass. A check from a workflow that skips some paths, such as the template's `paths-ignore: '**.md'`, stays pending and blocks the merge. Compare the contexts with the checks that ran on a recent pull request (`gh pr checks <n>`), and tell the author about any context that does not run on every pull request.
-   - `"require_code_owner_review": true`, a non-empty `required_reviewers`, or `"require_last_push_approval": true` can still require a review from someone other than the author, so the author may not be able to merge their own pull request.
-   Let the author decide whether to change those rules or to keep the current setting.
-5. After the approval, send the body with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input "$dir/ruleset-body.json"`.
+   Let the author decide whether to change those rules or to keep the current setting, and get the author's approval for the change.
+5. After the approval, send the body with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <dir>/ruleset-<id>-body.json`.
 6. Confirm the result in two places, because `rules/branches` does not show exceptions:
-   - `gh api repos/<owner>/<repo>/rules/branches/<default branch>` lists `pull_request` with `required_approving_review_count` 0 and the same other rules as before. `repository-protection` needs `pull_request`, `non_fast_forward`, and `deletion` among them.
-   - `gh api repos/<owner>/<repo>/rulesets/<id>` shows the same `name`, `target`, `conditions`, and `enforcement`, and the `bypass_actors` from `ruleset-restore.json` without the Repository admin role.
+   - `gh api --paginate repos/<owner>/<repo>/rules/branches/<default branch>` lists the same rules as `<dir>/rules-before.json`, except that the approval count is 0. `repository-protection` needs `pull_request`, `non_fast_forward`, and `deletion` among them.
+   - `gh api repos/<owner>/<repo>/rulesets/<id>` shows the same `name`, `target`, `conditions`, and `enforcement` as `<dir>/ruleset-<id>-restore.json`, and its `bypass_actors` without the Repository admin role.
 
-To undo the change, send `ruleset-restore.json` back with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input "$dir/ruleset-restore.json"`, after the author's approval. Delete the temporary folder when the author no longer needs it.
+To undo the change for a ruleset, send its saved copy back with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input <dir>/ruleset-<id>-restore.json`, after the author's approval. Keep the folder until the author no longer needs it.
 
 Merge later pull requests with `gh pr merge <n>` without `--admin`, each after the author's approval.
 
