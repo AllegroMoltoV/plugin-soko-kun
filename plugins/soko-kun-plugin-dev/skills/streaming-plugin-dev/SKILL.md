@@ -38,7 +38,7 @@ Get the author's explicit approval in the conversation before each of these oper
 - Changing repository settings, such as turning on immutable releases
 - Registering the plugin on Plugin Soko-kun with `submit_plugin` (the default `submit` mode)
 
-This list gives examples. Every other write to GitHub, Plugin Soko-kun, or another external service, such as opening an issue in another repository or editing published release notes, also needs the author's approval.
+This list gives examples. Every other write outside the working tree also needs the author's approval, such as opening an issue in another repository, editing published release notes, or changing Claude Code's MCP settings with `claude mcp add` or `claude mcp remove`. For a phase that starts OBS, the author's confirmation of the phase (see the next rule) covers its writes to the OBS folders.
 
 Claude Code's auto mode classifier blocks several of these operations, such as creating a public repository, deleting tags, `gh release create`, and `gh pr merge --admin`. Do not look for a way around the block. Explain the operation, wait for the author's approval, and then run it. Keep local commands out of the same shell command as the external operation, so that a block does not also stop the local work. With the recommended ruleset for the default branch, which has no bypass actors, a merge does not need `--admin` (see [references/release.md](references/release.md#protect-the-default-branch)). To move an existing ruleset that requires an approval to that setting, follow [When the default branch ruleset requires an approval](references/release.md#when-the-default-branch-ruleset-requires-an-approval).
 
@@ -126,7 +126,7 @@ Done when:
 
 ### 6. Release
 
-Release from a public repository. Change the release workflow so that every release file gets a build provenance attestation, turn on immutable releases, and publish a new release. See [references/release.md](references/release.md).
+Release from a public repository. Change the release workflow so that every release file gets a build provenance attestation, turn on immutable releases, and publish a new release. Turning on immutable releases, pushing the tag, and publishing the release each need the author's approval. See [references/release.md](references/release.md).
 
 Done when:
 
