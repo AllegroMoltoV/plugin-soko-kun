@@ -580,7 +580,8 @@ export async function checkPlugin(env: Env, submitter: Submitter, repositoryUrl:
     const evaluated = await evaluateConditions(asUser, asApp, parsed, false);
     const { repo } = evaluated;
     const admin = evaluated.conditions.find((item) => item.code === 'not_admin')?.result === 'passed';
-    // 既定のブランチは名前でなく HEAD で指す。名前は release/1.x のように / などを含み、API のパスの区切りの検査を通らない。
+    // ファイルの取得では、既定のブランチを名前でなく HEAD で指す。名前は release/1.x のように / などを含み、API のパスの
+    // 区切りの検査を通らない。既定のブランチの規則の取得は、名前を / で区切って検査するため、名前を渡す。
     const ref = 'HEAD';
     // 宣言ファイルは版の検査でだけ読んでいたため、誤りが不変のリリースの公開の後に分かった。公開の前に形を確かめる。
     let config: ConfigCheck = { result: 'unchecked' };

@@ -50,7 +50,9 @@ repository-protection は、レビューの推奨の項目です。満たさな�
 
 既定のブランチの名前を渡して `GET /repos/{owner}/{repo}/rules/branches/{branch}` を呼び、返った規則の種類と値を読みます。GitHub の文書は、この API を「All active rules that apply will be returned, regardless of the level at which they are configured (e.g. repository or organization).」と説明し、公開のリポジトリなら認証なしで使えると書いています (https://docs.github.com/en/rest/repos/rules)。2026-12-11 に依頼者の simple-white-noise で認証なしに呼び、`deletion`・`non_fast_forward`・`pull_request` (承認 1) が返ることを確かめました。
 
-この方法では、既定のブランチを名前で指定した ruleset・規則を複数の ruleset に分けた設定・除外 (exclude) の指定・組織の ruleset を、GitHub の集約のとおりに判定できます。この API は ruleset の規則だけを返し、従来のブランチの保護は返しません。2026-12-11 に、従来のブランチの保護を使う obsproject/obs-studio の master で、ブランチの API が `"protected": true` を返し、この API が空の配列を返すことを確かめました。従来のブランチの保護の詳細を読む API は、認証なしでは 401 を返します。これまでの判定は、ruleset の詳細を 2 件まで読み、3 つの規則を 1 つの ruleset に求めていました。そのため、これらの設定は、満たさない判定か判定不能になっていました。
+この方法では、既定のブランチを名前で指定した ruleset・規則を複数の ruleset に分けた設定・除外 (exclude) の指定・組織の ruleset を、GitHub の集約のとおりに判定できます。これまでの判定は、ruleset の詳細を 2 件まで読み、3 つの規則を 1 つの ruleset に求めていました。そのため、これらの設定は、満たさない判定か判定不能になっていました。
+
+この API は ruleset の規則だけを返し、従来のブランチの保護は返しません。2026-12-11 に、従来のブランチの保護を使う obsproject/obs-studio の master で、ブランチの API が `protection.enabled` に true を返し、この API が空の配列を返すことを確かめました。従来のブランチの保護の詳細を読む API は、認証なしでは 401 を返します。
 
 ### タグの ruleset を外す理由
 
@@ -84,6 +86,7 @@ repository-protection の役割は、これらに代わることではなく、�
 | 項目をなくす | 同上 |
 | PR の必須だけを求める | 強制 push と削除の禁止を明示しないと、Scorecard の段階 1 と SLSA の連続性に対応しない。2 つを足しても作者の手間はほとんど増えない |
 | タグの ruleset も求める | タグの作成の制限は、1 人の作者に例外を求め、作者自身の操作を止めない。公開済みの版のタグは、不変のリリースが守る |
+| 従来のブランチの保護があれば判定不能にする | 呼び出しが 1 件増えるうえ、保護の詳細を読めず、PR の必須の有無は分からないままである。満たさない理由と案内に、従来のブランチの保護を数えず ruleset を使うよう書けば、作者は直し方を知ることができる |
 | これまでの判定の方法 (ruleset の詳細を読む) を続ける | 名前で指定した ruleset・規則を分けた設定・除外の指定・組織の ruleset を判定できず、読む上限で判定不能が生じる |
 
 ## 影響

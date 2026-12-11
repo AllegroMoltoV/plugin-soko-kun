@@ -31,8 +31,7 @@ export interface RepositorySnapshot {
   network?: NetworkScan | null;
   // 宣言ファイルの申告。null なら宣言ファイルが無いか読めなかった。未設定なら渡していない。
   declarations?: Declarations | null;
-  // 有効な ruleset。未設定か readable が false なら、読めなかった。
-  // 既定のブランチに適用される有効な規則。
+  // 既定のブランチに適用される、ruleset の有効な規則。未設定か readable が false なら、読めなかった。
   branchRules?: ({ readable: true } & BranchRulesSnapshot) | { readable: false };
 }
 

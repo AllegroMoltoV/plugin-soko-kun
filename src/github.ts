@@ -411,10 +411,10 @@ export class GitHubClient {
     throw new Error('unexpected compare status');
   }
 
-  // 有効な ruleset の中身を返す。一覧から、target が branch のもの、tag のものの順に最大 maxDetails 件の詳細を読む。
-  // 公開リポジトリの ruleset はトークンなしでも読める。bypass_actors は返らない。
   // ブランチに適用される有効な規則を、GitHub がリポジトリと組織の ruleset から集約したものとして読む (ADR 0020)。
   // ブランチの名前で指定した ruleset、規則を複数の ruleset に分けた設定、除外の指定も、GitHub の集約のとおりに反映される。
+  // 従来のブランチの保護 (branch protection rules) は返らない。例外を許す相手も返らない。
+  // ブランチの名前は / で区切り、区切りごとにパスの検査を通す。GitHub は / を区切りのまま受け付ける。
   async getBranchRules(owner: string, repo: string, branch: string): Promise<BranchRulesSnapshot> {
     const body = (await (
       await this.request(

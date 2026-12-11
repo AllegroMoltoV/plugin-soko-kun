@@ -93,11 +93,14 @@ describe('collectReviewFiles の既定のブランチの規則', () => {
   });
 
   // GitHub 全体の障害やレート制限を判定不能として保存せず、検査の試行として次の起動でやり直すため。
-  it('規則の取得が 503 なら、判定不能にせず例外を投げ直す', async () => {
-    use(http.get(`${base}/rules/branches/*`, () => new HttpResponse(null, { status: 503 })));
+  it.each([
+    [503, 'unavailable'],
+    [429, 'rate_limited'],
+  ])('規則の取得が %i なら、判定不能にせず例外を投げ直す', async (status, kind) => {
+    use(http.get(`${base}/rules/branches/*`, () => new HttpResponse(null, { status })));
     const error = await collectReviewFiles(github(), 'owner', 'plugin', 'v1.0.0').catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(GitHubError);
-    expect((error as GitHubError).kind).toBe('unavailable');
+    expect((error as GitHubError).kind).toBe(kind);
   });
 
   it('URL のパスに使えない文字を含む既定のブランチの名前は、規則を問い合わせずに判定不能にする', async () => {
