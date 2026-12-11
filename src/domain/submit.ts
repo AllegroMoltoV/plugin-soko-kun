@@ -590,7 +590,7 @@ export async function checkPlugin(env: Env, submitter: Submitter, repositoryUrl:
     let review: { findings: Finding[]; unreadFiles: string[] } | null = null;
     let unavailable: ReviewOutcome['kind'] | null = null;
     if (admin && budget.canFetch(REVIEW_FILES_COST + 1)) {
-      const collected = await collectReviewFiles(asApp, repo.owner.login, repo.name, ref);
+      const collected = await collectReviewFiles(asApp, repo.owner.login, repo.name, ref, repo.default_branch);
       // README 以外の文書も、本審査と同じ選び方で照合する。照合できなかったときも重大にし、作者が公開の前に知れるようにする。
       collected.docScan = budget.canFetch(TARBALL_COST + 1)
         ? await scanDocsForCheck(asApp, repo.owner.login, repo.name, ref, collected.paths, collected.truncated)

@@ -2,7 +2,7 @@
 // 同じ入力には同じ結果を返す純粋な関数にする。LLM には、ここで計算した事実を渡し、文章の意図を読む項目だけを判定させる。
 
 import type { Declarations } from '../domain/declarations';
-import type { RulesetSnapshot } from '../github';
+import type { BranchRulesSnapshot } from '../github';
 import { LLM_CRITERIA } from './criteria';
 import { MAX_HIT_FILE } from './diff-rules';
 import { type GuidanceRule, matchesSecurityBypass, matchesTerminalPaste } from './guidance-patterns.mjs';
@@ -32,7 +32,8 @@ export interface RepositorySnapshot {
   // 宣言ファイルの申告。null なら宣言ファイルが無いか読めなかった。未設定なら渡していない。
   declarations?: Declarations | null;
   // 有効な ruleset。未設定か readable が false なら、読めなかった。
-  rulesets?: ({ readable: true } & RulesetSnapshot) | { readable: false };
+  // 既定のブランチに適用される有効な規則。
+  branchRules?: ({ readable: true } & BranchRulesSnapshot) | { readable: false };
 }
 
 type Evidence = Finding['evidence'][number];
@@ -294,42 +295,34 @@ function hermeticBuild(snapshot: RepositorySnapshot): Finding {
   return finding(id, 'met', 'Checked by rules: every workflow uses runner images with fixed versions.');
 }
 
-const RULE_TYPES = (rules: RulesetSnapshot['items'][number]['rules']) => new Set(rules.map((rule) => rule.type));
+// repository-protection が既定のブランチに求める規則 (ADR 0020)。承認の人数は問わない。
+const PROTECTION_RULES = [
+  { type: 'pull_request', missing: 'require a pull request before merging' },
+  { type: 'non_fast_forward', missing: 'block force pushes' },
+  { type: 'deletion', missing: 'block deletion' },
+] as const;
 
 function repositoryProtection(snapshot: RepositorySnapshot): Finding {
   const id = 'repository-protection';
-  const rulesets = snapshot.rulesets;
-  if (!rulesets?.readable)
-    return finding(id, 'unclear', 'Checked by rules: the repository rulesets could not be read.');
-  // 既定のブランチの名前は入力に無いため、名前を直接指定した ruleset は数えない。
-  const branch = rulesets.items.some((item) => {
-    if (item.target !== 'branch') return false;
-    if (!item.include.some((name) => name === '~DEFAULT_BRANCH' || name === '~ALL')) return false;
-    const types = RULE_TYPES(item.rules);
-    const review = item.rules.find((rule) => rule.type === 'pull_request')?.parameters.required_approving_review_count;
-    return types.has('deletion') && types.has('non_fast_forward') && typeof review === 'number' && review >= 1;
-  });
-  const tag = rulesets.items.some((item) => {
-    if (item.target !== 'tag' || item.include.length === 0) return false;
-    const types = RULE_TYPES(item.rules);
-    return types.has('creation') && types.has('update') && types.has('deletion');
-  });
+  const branchRules = snapshot.branchRules;
+  if (!branchRules?.readable)
+    return finding(id, 'unclear', 'Checked by rules: the rules of the default branch could not be read.');
+  const types = new Set(branchRules.rules.map((rule) => rule.type));
+  const missing = PROTECTION_RULES.filter((rule) => !types.has(rule.type)).map((rule) => rule.missing);
   const note = 'Bypass lists are not visible to the catalog and are not checked.';
-  if (branch && tag)
+  if (missing.length === 0)
     return finding(
       id,
       'met',
-      `Checked by rules: a branch ruleset protects the default branch and requires a reviewed pull request, and a tag ruleset restricts creating, updating, and deleting tags. ${note}`,
+      `Checked by rules: the active rules of the default branch require a pull request before merging and block force pushes and deletion. ${note}`,
     );
-  if (rulesets.truncated)
-    return finding(id, 'unclear', 'Checked by rules: the repository has more active rulesets than the catalog reads.');
-  const missing = [
-    branch
-      ? ''
-      : 'a branch ruleset that targets the default branch (~DEFAULT_BRANCH), blocks deletion and force pushes, and requires a pull request with at least one approval',
-    tag ? '' : 'a tag ruleset that restricts creating, updating, and deleting tags',
-  ].filter(Boolean);
-  return finding(id, 'not_met', `Checked by rules: the repository does not have ${missing.join(' or ')}. ${note}`);
+  if (branchRules.truncated)
+    return finding(id, 'unclear', 'Checked by rules: the default branch has more active rules than the catalog reads.');
+  const list =
+    missing.length === 1
+      ? missing[0]
+      : `${missing.slice(0, -1).join(', ')}${missing.length > 2 ? ',' : ''} or ${missing[missing.length - 1]}`;
+  return finding(id, 'not_met', `Checked by rules: the active rules of the default branch do not ${list}. ${note}`);
 }
 
 // README・リリースノート・README 以外の文書の案内の型は、GitHub Actions と共有する guidance-patterns.mjs に置く。
