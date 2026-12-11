@@ -2,7 +2,7 @@
 
 Criteria document: https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md
 
-Create the repository from https://github.com/obsproject/obs-plugintemplate . The template provides the CMake setup, the build and packaging scripts, and the GitHub Actions workflows for Windows, macOS, and Ubuntu. Its CI builds the release files from source (`ci-source-build`), so keep that path and never attach binaries built by hand. The template has several problems that showed up in almost every plugin built from it. Fix them in the first commits.
+With the author's approval, create the repository from https://github.com/obsproject/obs-plugintemplate . The template provides the CMake setup, the build and packaging scripts, and the GitHub Actions workflows for Windows, macOS, and Ubuntu. Its CI builds the release files from source (`ci-source-build`), so keep that path and never attach binaries built by hand. The template has several problems that showed up in almost every plugin built from it. Fix them in the first commits.
 
 ## Known problems in the template and their fixes
 
@@ -80,7 +80,7 @@ Make apt retry failed downloads. Add this step at the start of the Ubuntu job in
   run: echo 'Acquire::Retries "10";' | sudo tee /etc/apt/apt.conf.d/80-retries
 ```
 
-The render test template ([render-test.yaml](../templates/render-test.yaml)) already has this step. Retries usually get past the outage, but a long outage can still fail the job; run it again later. Add the step while scaffolding: after listing, a workflow change holds the next release (see [release.md](release.md)).
+The render test template ([render-test.yaml](../templates/render-test.yaml)) already has this step. Retries usually get past the outage, but a long outage can still fail the job; with the author's approval, run it again later. Add the step while scaffolding: after listing, a workflow change holds the next release (see [release.md](release.md)).
 
 ### The format check uses fixed tool versions
 
@@ -88,4 +88,4 @@ The template's format check runs gersemi 0.21.0 and clang-format 19. Use the sam
 
 ## First pull request
 
-Open a pull request early and let CI build on all three operating systems. GCC and Clang report warnings that MSVC does not, and the template treats warnings as errors. Confirm that the macOS and Ubuntu jobs pass before writing most of the code.
+With the author's approval, open a pull request early and let CI build on all three operating systems. GCC and Clang report warnings that MSVC does not, and the template treats warnings as errors. Confirm that the macOS and Ubuntu jobs pass before writing most of the code.
