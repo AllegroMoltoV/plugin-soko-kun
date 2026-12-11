@@ -25,15 +25,13 @@ import { OS_VALUES } from './metadata';
 import { readReleaseNotesHits } from './release-notes';
 import { MAX_REVIEW_ATTEMPTS } from './status';
 
-// ruleset の詳細を読む上限。テストのソースを読む分と合わせて、検査 1 件の予算に収める (docs/design/scanning.md)。
-const MAX_RULESET_DETAILS = 2;
 // ci-scenario-tests の判定のために、規則だけが読むテストのソースの上限。テストの本体と、include をたどった補助のヘッダー
 // 2 段の分。LLM には渡さない。
 const MAX_TEST_SOURCES = 3;
 // レビューのファイルの収集の外部呼び出しの上限。ファイルの一覧 1、ワークフロー 6、README 1、CMakeLists.txt 1、
 // ビルドの設定の cmake 2、vcpkg.json 1、CONTRIBUTING 1、PR テンプレート 1、Issue テンプレート 2、
-// ruleset の一覧 1 と詳細 MAX_RULESET_DETAILS、テストのソース MAX_TEST_SOURCES の合計。
-export const REVIEW_FILES_COST = 17 + MAX_RULESET_DETAILS + MAX_TEST_SOURCES;
+// 既定のブランチの名前を得るリポジトリの取得 1 と既定のブランチの規則 1、テストのソース MAX_TEST_SOURCES の合計。
+export const REVIEW_FILES_COST = 18 + MAX_TEST_SOURCES;
 // 1 件の検査の外部呼び出しの上限。宣言ファイル 1、差分 1、タグのコミットの位置 1、レビューのファイルの収集、LLM 1 の合計。
 // 4 件に、版のタグの時点のライセンスの取得の 1 件を足す。
 export const RELEASE_CHECK_COST = 5 + REVIEW_FILES_COST;
@@ -276,11 +274,13 @@ export function docScanForReview(networkState: string, docHits: string | null): 
 export type CollectedFiles = RepositorySnapshot;
 
 // ファイルの一覧から、規則と LLM が読むファイルを決めて取得する。一覧に無いファイルは取得しない。
+// 既定のブランチの名前を呼び出し側が持っていれば defaultBranch に渡す。渡さなければリポジトリを取得して得る。
 export async function collectReviewFiles(
   github: GitHubClient,
   owner: string,
   repo: string,
   ref: string,
+  defaultBranch?: string,
 ): Promise<CollectedFiles> {
   const tree = await github.getTree(owner, repo, ref);
   // 一覧を得られないときは、ファイルの有無を判定できないものとして扱う。
@@ -354,15 +354,19 @@ export async function collectReviewFiles(
     files.push({ path: next, content: text });
     queue.push(...localIncludes(next, text, paths).filter((path) => !seen.has(path)));
   }
-  let rulesets: CollectedFiles['rulesets'];
+  let branchRules: CollectedFiles['branchRules'];
   try {
-    rulesets = { readable: true, ...(await github.getRulesets(owner, repo, MAX_RULESET_DETAILS)) };
+    const branch = defaultBranch ?? (await github.getRepo(owner, repo)).default_branch;
+    branchRules =
+      typeof branch === 'string' && branch !== ''
+        ? { readable: true, ...(await github.getBranchRules(owner, repo, branch)) }
+        : { readable: false };
   } catch (error) {
     if (error instanceof BudgetExceededError) throw error;
     if (error instanceof GitHubError && (error.kind === 'rate_limited' || error.kind === 'unavailable')) throw error;
-    rulesets = { readable: false };
+    branchRules = { readable: false };
   }
-  return { paths, truncated, files, unreadFiles, rulesets, readmePath, readmeUnread };
+  return { paths, truncated, files, unreadFiles, branchRules, readmePath, readmeUnread };
 }
 
 // 取得するファイルの順番と、上限で読まないファイル。上限は REVIEW_FILES_COST の内訳に合わせる。

@@ -85,7 +85,7 @@ In a listed plugin, `isImmutable` was `true` and every asset had a `digest` star
 
 ## Release procedure
 
-1. With the author's approval, merge the release changes to `main` and confirm that CI passes on `main`. If the author cannot approve their own pull request, merge it as described in [When `main` is protected by a ruleset](#when-main-is-protected-by-a-ruleset).
+1. With the author's approval, merge the release changes to `main` and confirm that CI passes on `main`. If the default branch ruleset requires an approval that the author cannot give, see [When the default branch ruleset requires an approval](#when-the-default-branch-ruleset-requires-an-approval).
 2. With the author's approval, create an annotated tag such as `v1.0.0` on that commit and push it.
 3. Wait until every job of the tag's workflow run passes.
 4. The workflow creates a draft release. Download the Windows zip from the draft and check its contents: the DLL's version and the `data` folder match `main`.
@@ -98,34 +98,21 @@ Never move or reuse a published tag. To fix a release, publish a new version. Wi
 
 Users can verify downloads with `gh attestation verify` too. Showing them how is a recommendation (`user-verification-guide`).
 
-## Protect the default branch and release tags
+## Protect the default branch
 
-Anyone with write access to the repository can push a tag and create a release, and the release workflow from obs-plugintemplate runs for a tag on any commit (`on.push.tags: ['*']`). A ruleset on `main` alone does not stop a release built from a commit on another branch. Plugin Soko-kun holds a new version for an administrator when its tag points to a commit that is not on the default branch (`tag-not-on-default-branch`), and recommends protecting the default branch and release tags (`repository-protection`).
+Anyone with write access to the repository can push to it, push a tag, and create a release. The release workflow from obs-plugintemplate runs for a tag on any commit (`on.push.tags: ['*']`). Plugin Soko-kun holds a new version for an administrator when its tag points to a commit that is not on the default branch (`tag-not-on-default-branch`). A published immutable release and its tag cannot be changed.
 
 - Tag every release on a commit of the default branch.
-- With the author's approval, protect the default branch with a ruleset that targets `~DEFAULT_BRANCH`, blocks deletion and force pushes, and requires a pull request with at least one approval. `repository-protection` does not count a ruleset that targets the branch by its name, such as `refs/heads/main`.
-- With the author's approval, add a tag ruleset that lets only repository admins create, update, or delete tags. This stops tags pushed with git by other people or by a leaked token without admin rights. Whether it also stops a tag created from the release page or the Releases API has not been confirmed.
+- With the author's approval, add a ruleset for the default branch that requires a pull request before merging and blocks force pushes and deletion (`repository-protection`). Changes the author did not intend, such as a mistaken direct push to `main`, then cannot reach the default branch, and every change stays as a pull request. In the API, the rules are `pull_request`, `non_fast_forward`, and `deletion`, and the target is `~DEFAULT_BRANCH`.
+- For an author who develops alone, set `required_approving_review_count` to 0 and add no bypass actors to this ruleset. The author can then merge their own pull request with `gh pr merge <n>` and a merge method that the repository allows, such as `--squash`, without bypassing the ruleset. If the author works with collaborators, also require approvals.
+- `repository-protection` reads the ruleset rules that GitHub applies to the default branch, so it does not matter which rulesets hold the rules or whether a ruleset targets the branch by its name. Classic branch protection rules are not counted, so use a ruleset. After changing a ruleset, confirm the rules with `gh api repos/<owner>/<repo>/rules/branches/<default branch>`. The response lists `pull_request`, `non_fast_forward`, and `deletion` when the default branch is protected.
 
-```sh
-cat > tag-ruleset.json <<'EOF'
-{
-  "name": "release-tags",
-  "target": "tag",
-  "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["~ALL"], "exclude": [] } },
-  "rules": [{ "type": "creation" }, { "type": "update" }, { "type": "deletion" }],
-  "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }]
-}
-EOF
-gh api -X POST repos/<owner>/<repo>/rulesets --input tag-ruleset.json
-```
+The ruleset does not stop anyone who can open and merge pull requests with the author's account. That includes this skill: get the author's agreement before each merge, as the approval rules in SKILL.md require. Plugin Soko-kun relies on immutable releases, attestations, and the takeover signals against a takeover of the author's account.
 
-The GitHub REST reference does not list the numeric IDs of repository roles. A ruleset created with `actor_id` 5 showed Repository admin in its bypass list on the repository's rules page (checked on Plugin Soko-kun's own repository). After creating the ruleset, open `https://github.com/<owner>/<repo>/settings/rules` with the author and confirm that the bypass list shows Repository admin. Creating the same ruleset on that page is an alternative to the API. These settings do not protect against a takeover of the owner's account, because the owner can change them. Plugin Soko-kun relies on immutable releases, attestations, and the takeover signals for that case.
+## When the default branch ruleset requires an approval
 
-## When `main` is protected by a ruleset
+If the default branch ruleset requires one approving review, an author who develops alone cannot approve or merge their own pull request. Earlier guidance added the Repository admin role to the bypass list with `"bypass_mode": "pull_request"` ("For pull requests only" on the rules page) and merged with `gh pr merge <n> --admin`. That setting still counts toward `repository-protection`, but the approval stops nothing for an author who develops alone, and a merge with the bypass also skips the required checks.
 
-If `main` is protected by a ruleset that requires one approving review, the author cannot approve their own pull request and cannot merge it.
-
-For an author who develops alone, get the author's approval and add the Repository admin role (`"actor_type": "RepositoryRole"`, `"actor_id": 5`) to the bypass list of the branch ruleset with `"bypass_mode": "pull_request"` ("For pull requests only" on the rules page). The author still opens a pull request for every change. After the checks on the pull request pass and the author agrees to the merge, run `gh pr merge <n> --admin` with a merge method that the repository allows, such as `--squash`. The pull request is merged without an approving review. Force pushes and deletion stay blocked. The branch ruleset still counts toward `repository-protection` with this bypass. Do not use `"bypass_mode": "always"` ("Always allow"), which also allows force pushes and deletion.
+To move to the recommended setting, get the author's approval, then change the branch ruleset: set `required_approving_review_count` to 0 and remove the Repository admin role from the bypass list. Change it on `https://github.com/<owner>/<repo>/settings/rules` with the author, or with `PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}`. Then confirm the rules with `gh api repos/<owner>/<repo>/rules/branches/<default branch>`, and merge later pull requests with `gh pr merge <n>` without `--admin`.
 
 On the GitHub Free plan, rulesets cannot be used for private repositories (the API returns 403).

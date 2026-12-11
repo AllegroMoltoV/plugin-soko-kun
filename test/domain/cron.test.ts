@@ -353,7 +353,11 @@ describe('runCron の新しい版の検査と同期の優先', () => {
         redirected(() => HttpResponse.json({ status: 'behind', commits: [], files: [] })),
       ),
       http.get(
-        `${base}/rulesets`,
+        base,
+        redirected(() => HttpResponse.json({ default_branch: 'main' })),
+      ),
+      http.get(
+        `${base}/rules/branches/*`,
         redirected(() => HttpResponse.json([])),
       ),
       http.get(
@@ -379,7 +383,8 @@ describe('runCron の新しい版の検査と同期の優先', () => {
       http.get(`${base}/license`, fail),
       http.get(`${base}/compare/:range`, fail),
       http.get(`${base}/git/trees/:ref`, fail),
-      http.get(`${base}/rulesets`, fail),
+      http.get(base, fail),
+      http.get(`${base}/rules/branches/*`, fail),
     ];
     network.use(...syncHandlers(), buildspecNotFound(), ...failing);
     const first = await runCron(env);

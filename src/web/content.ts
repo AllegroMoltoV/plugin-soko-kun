@@ -231,7 +231,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'Protecting your releases',
           paragraphs: [
             'Tag each release on a commit of the default branch. A release whose tag points to a commit that is not on the default branch waits for an administrator to confirm it.',
-            'Anyone with write access to the repository can create a release. This platform recommends protecting the default branch with a ruleset that blocks deletion and force pushes and requires a pull request with at least one approval, and protecting release tags with a tag ruleset that lets only repository admins create, update, or delete them. Set the target of the branch ruleset to the default branch (~DEFAULT_BRANCH in the API). The review does not count a ruleset that targets the branch by its name, such as refs/heads/main. If you already have one, change its target instead of adding another ruleset. These settings are not listing conditions. If you develop alone, add the Repository admin role to the bypass list of the branch ruleset with "For pull requests only", so that you can merge your own pull request while force pushes and deletion stay blocked. Do not use "Always allow", which also allows force pushes and deletion.',
+            'Anyone with write access to the repository can push to it. This platform recommends a ruleset for the default branch that requires a pull request before merging and blocks force pushes and deletion, so that changes you did not intend, such as a mistaken direct push, do not reach the default branch and every change stays as a pull request. The number of required approvals does not matter. If you develop alone, set the required approvals to 0 and add no bypass to this ruleset. You can then merge your own pull requests without bypassing the ruleset. If you work with collaborators, also require approvals. The review reads the ruleset rules that GitHub applies to the default branch, so rules split across rulesets, rulesets that target the branch by its name, and organization rulesets all count. Classic branch protection rules are not counted. These settings are not listing conditions. They do not stop someone who can open and merge pull requests with your account. Against that, this platform relies on the listing conditions and on making suspicious releases wait for an administrator to confirm them.',
           ],
         },
         {
@@ -625,7 +625,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'リリースを守る設定',
           paragraphs: [
             'リリースのタグは、既定のブランチのコミットに付けてください。既定のブランチに無いコミットにタグを付けたリリースは、管理者の確認を待ちます。',
-            'リリースは、リポジトリへの書き込みの権限を持つ人なら誰でも作れます。本サービスは、既定のブランチを ruleset で守り、削除と強制 push を禁じて承認 1 名以上の PR を必須にすること、リリースのタグをタグの ruleset で守り、作成・更新・削除をリポジトリの管理者だけに許すことを勧めます。ブランチの ruleset の対象には、既定のブランチを指定してください。API では ~DEFAULT_BRANCH です。refs/heads/main のようにブランチの名前で指定した ruleset は、レビューで数えません。そのような ruleset があるときは、ruleset を足さずに、その対象を変えてください。これらの設定は掲載の条件ではありません。1 人で開発する作者は、ブランチの ruleset の bypass の一覧に、リポジトリの管理者 (Repository admin) を「For pull requests only」で足してください。自分の PR を承認なしでマージでき、強制 push と削除の禁止は残ります。「Always allow」は強制 push と削除も通すため使わないでください。',
+            'リポジトリへの書き込みの権限を持つ人は、誰でも push できます。本サービスは、既定のブランチに ruleset を設定し、マージの前に PR を必須にして、強制 push と削除を禁じることを勧めます。誤った直接の push のような作者の意図しない変更が既定のブランチに入らず、すべての変更が PR として残ります。承認の人数は問いません。1 人で開発する作者は、承認の人数を 0 にし、この ruleset に bypass を置かないでください。自分の PR を、ruleset を飛ばさずにマージできます。協力者がいるときは、承認も必須にしてください。レビューは、GitHub が既定のブランチに適用する ruleset の規則を読みます。規則を複数の ruleset に分けた設定、ブランチの名前で指定した ruleset、組織の ruleset も数えます。従来のブランチの保護 (branch protection rules) は数えません。これらの設定は掲載の条件ではありません。あなたのアカウントで PR を開いてマージできる人は止められません。その場合への備えとして、本サービスは掲載の条件と、疑わしいリリースを管理者の確認待ちにする検査を使います。',
           ],
         },
         {
@@ -1023,7 +1023,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: '保护你的发布',
           paragraphs: [
             '请把发布的标签打在默认分支的提交上。标签指向不在默认分支上的提交的发布，会等待管理员确认。',
-            '对仓库有写入权限的人都可以创建发布。本平台建议用规则集保护默认分支，禁止删除和强制推送，并要求至少一人批准的拉取请求；同时用标签规则集保护发布标签，只允许仓库管理员创建、更新或删除标签。分支规则集的目标请指定默认分支，在 API 中为 ~DEFAULT_BRANCH。像 refs/heads/main 这样按分支名称指定的规则集，审查不会计入。如果已有这样的规则集，请修改它的目标，而不是再添加一个规则集。这些设置不是上架条件。如果你独自开发，请在分支规则集的绕过列表中，以 "For pull requests only" 添加仓库管理员（Repository admin）。这样可以合并自己的拉取请求，同时仍禁止强制推送和删除。请不要使用 "Always allow"，它也会允许强制推送和删除。',
+            '对仓库有写入权限的人都可以推送。本平台建议为默认分支设置规则集，要求合并前必须经过拉取请求，并禁止强制推送和删除。这样，误操作的直接推送等非作者本意的更改不会进入默认分支，所有更改都会以拉取请求的形式保留下来。批准人数不限。如果你独自开发，请把所需批准数设为 0，并且不要为该规则集设置绕过列表。这样你无需绕过规则集即可合并自己的拉取请求。如果有协作者，请同时要求批准。审查读取的是 GitHub 应用于默认分支的规则集规则，因此分散在多个规则集中的规则、按分支名称指定的规则集以及组织规则集都会计入。传统的分支保护规则不计入。这些设置不是上架条件。它们无法阻止能用你的账号创建并合并拉取请求的人。对此，本平台依靠上架条件，以及让可疑发布等待管理员确认的检查。',
           ],
         },
         {
@@ -1399,7 +1399,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: '保護你的發行版本',
           paragraphs: [
             '請把發行版本的標籤打在預設分支的提交上。標籤指向不在預設分支上的提交的發行版本，會等待管理員確認。',
-            '對儲存庫有寫入權限的人都可以建立發行版本。本平台建議以規則集保護預設分支，禁止刪除與強制推送，並要求至少一人核准的拉取要求；同時以標籤規則集保護發行標籤，只允許儲存庫管理員建立、更新或刪除標籤。分支規則集的目標請指定預設分支，在 API 中為 ~DEFAULT_BRANCH。像 refs/heads/main 這樣以分支名稱指定的規則集，審查不會計入。如果已有這樣的規則集，請修改它的目標，而不是再新增一個規則集。這些設定不是上架條件。如果你獨自開發，請在分支規則集的略過清單中，以 "For pull requests only" 新增儲存庫管理員（Repository admin）。這樣可以合併自己的拉取要求，同時仍禁止強制推送與刪除。請不要使用 "Always allow"，它也會允許強制推送與刪除。',
+            '對儲存庫有寫入權限的人都可以推送。本平台建議為預設分支設定規則集，要求合併前必須經過拉取要求，並禁止強制推送與刪除。這樣，誤操作的直接推送等非作者本意的變更不會進入預設分支，所有變更都會以拉取要求的形式保留下來。核准人數不限。如果你獨自開發，請把所需核准數設為 0，並且不要為該規則集設定略過清單。這樣你不必略過規則集就能合併自己的拉取要求。如果有協作者，請同時要求核准。審查讀取的是 GitHub 套用於預設分支的規則集規則，因此分散在多個規則集中的規則、以分支名稱指定的規則集以及組織規則集都會計入。傳統的分支保護規則不計入。這些設定不是上架條件。它們無法阻止能用你的帳號建立並合併拉取要求的人。對此，本平台依靠上架條件，以及讓可疑發行版本等待管理員確認的檢查。',
           ],
         },
         {
@@ -1775,7 +1775,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: '릴리스 보호하기',
           paragraphs: [
             '릴리스 태그는 기본 브랜치의 커밋에 붙여 주세요. 기본 브랜치에 없는 커밋을 가리키는 태그의 릴리스는 관리자의 확인을 기다립니다.',
-            '저장소에 쓰기 권한이 있는 사람은 누구나 릴리스를 만들 수 있습니다. 이 플랫폼은 기본 브랜치를 룰셋으로 보호해 삭제와 강제 푸시를 막고 1명 이상의 승인이 있는 풀 리퀘스트를 필수로 할 것, 그리고 태그 룰셋으로 릴리스 태그를 보호해 저장소 관리자만 태그를 만들고 바꾸고 지울 수 있게 할 것을 권합니다. 브랜치 룰셋의 대상으로는 기본 브랜치를 지정해 주세요. API에서는 ~DEFAULT_BRANCH입니다. refs/heads/main처럼 브랜치 이름으로 지정한 룰셋은 리뷰에서 세지 않습니다. 그런 룰셋이 이미 있다면 룰셋을 새로 추가하지 말고 그 대상을 바꿔 주세요. 이 설정들은 게재 조건이 아닙니다. 혼자 개발한다면 브랜치 룰셋의 우회 목록에 저장소 관리자(Repository admin)를 "For pull requests only"로 추가해 주세요. 자신의 풀 리퀘스트를 승인 없이 병합할 수 있고, 강제 푸시와 삭제는 계속 막힙니다. "Always allow"는 강제 푸시와 삭제도 허용하므로 사용하지 마세요.',
+            '저장소에 쓰기 권한이 있는 사람은 누구나 푸시할 수 있습니다. 이 플랫폼은 기본 브랜치에 룰셋을 설정해 병합 전에 풀 리퀘스트를 필수로 하고 강제 푸시와 삭제를 막을 것을 권합니다. 이렇게 하면 실수로 한 직접 푸시처럼 작성자가 의도하지 않은 변경이 기본 브랜치에 들어가지 않고, 모든 변경이 풀 리퀘스트로 남습니다. 승인 인원은 묻지 않습니다. 혼자 개발한다면 필요한 승인 수를 0으로 하고, 이 룰셋에 우회 목록을 두지 마세요. 룰셋을 우회하지 않고 자신의 풀 리퀘스트를 병합할 수 있습니다. 협업자가 있다면 승인도 필수로 해 주세요. 리뷰는 GitHub가 기본 브랜치에 적용하는 룰셋 규칙을 읽으므로, 여러 룰셋에 나눈 규칙, 브랜치 이름으로 지정한 룰셋, 조직의 룰셋도 셉니다. 기존 방식의 브랜치 보호 규칙은 세지 않습니다. 이 설정들은 게재 조건이 아닙니다. 당신의 계정으로 풀 리퀘스트를 열고 병합할 수 있는 사람은 막지 못합니다. 이에 대해 이 플랫폼은 게재 조건과, 의심스러운 릴리스가 관리자의 확인을 기다리게 하는 검사에 의존합니다.',
           ],
         },
         {
@@ -2164,7 +2164,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'Proteger suas versões',
           paragraphs: [
             'Crie a tag de cada versão em um commit do branch padrão. Uma versão cuja tag aponta para um commit fora do branch padrão aguarda a confirmação de um administrador.',
-            'Qualquer pessoa com permissão de escrita no repositório pode criar uma versão. Esta plataforma recomenda proteger o branch padrão com um ruleset que bloqueie a exclusão e o push forçado e exija um pull request com pelo menos uma aprovação, e proteger as tags de versão com um ruleset de tags que permita apenas aos administradores do repositório criar, atualizar ou excluir tags. Defina como alvo do ruleset do branch o branch padrão (~DEFAULT_BRANCH na API). A revisão não conta um ruleset que aponta para o branch pelo nome, como refs/heads/main. Se você já tem um assim, altere o alvo dele em vez de adicionar outro ruleset. Essas configurações não são condições de listagem. Se você desenvolve sozinho, adicione o papel Repository admin à lista de bypass do ruleset do branch com "For pull requests only", para mesclar seu próprio pull request enquanto o push forçado e a exclusão continuam bloqueados. Não use "Always allow", que também permite push forçado e exclusão.',
+            'Qualquer pessoa com permissão de escrita no repositório pode fazer push nele. Esta plataforma recomenda um ruleset para o branch padrão que exija um pull request antes do merge e bloqueie o push forçado e a exclusão, para que mudanças que você não pretendia, como um push direto por engano, não cheguem ao branch padrão e toda mudança fique registrada como pull request. O número de aprovações exigidas não importa. Se você desenvolve sozinho, defina as aprovações exigidas como 0 e não adicione bypass a esse ruleset. Assim você pode mesclar seus próprios pull requests sem contornar o ruleset. Se você trabalha com colaboradores, exija também aprovações. A revisão lê as regras de rulesets que o GitHub aplica ao branch padrão, então regras divididas entre rulesets, rulesets que apontam para o branch pelo nome e rulesets da organização também contam. As regras clássicas de proteção de branch não contam. Essas configurações não são condições de listagem. Elas não impedem quem consegue abrir e mesclar pull requests com a sua conta. Para isso, esta plataforma conta com as condições de listagem e com as verificações que fazem versões suspeitas aguardarem a confirmação de um administrador.',
           ],
         },
         {
@@ -2564,7 +2564,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'Proteger tus versiones',
           paragraphs: [
             'Crea la etiqueta de cada versión en un commit de la rama predeterminada. Una versión cuya etiqueta apunta a un commit fuera de la rama predeterminada espera la confirmación de un administrador.',
-            'Cualquier persona con permiso de escritura en el repositorio puede crear una versión. Esta plataforma recomienda proteger la rama predeterminada con un ruleset que bloquee la eliminación y el push forzado y exija un pull request con al menos una aprobación, y proteger las etiquetas de versión con un ruleset de etiquetas que solo permita a los administradores del repositorio crear, actualizar o eliminar etiquetas. Define como destino del ruleset de la rama la rama predeterminada (~DEFAULT_BRANCH en la API). La revisión no cuenta un ruleset que apunta a la rama por su nombre, como refs/heads/main. Si ya tienes uno así, cambia su destino en lugar de añadir otro ruleset. Estos ajustes no son condiciones de publicación. Si desarrollas solo, añade el rol Repository admin a la lista de bypass del ruleset de la rama con "For pull requests only", para poder fusionar tu propio pull request mientras el push forzado y la eliminación siguen bloqueados. No uses "Always allow", que también permite el push forzado y la eliminación.',
+            'Cualquier persona con permiso de escritura en el repositorio puede hacer push en él. Esta plataforma recomienda un ruleset para la rama predeterminada que exija un pull request antes de fusionar y bloquee el push forzado y la eliminación, para que los cambios que no pretendías, como un push directo por error, no lleguen a la rama predeterminada y todo cambio quede registrado como pull request. El número de aprobaciones requeridas no importa. Si desarrollas solo, establece las aprobaciones requeridas en 0 y no añadas bypass a ese ruleset. Así puedes fusionar tus propios pull requests sin saltarte el ruleset. Si trabajas con colaboradores, exige también aprobaciones. La revisión lee las reglas de rulesets que GitHub aplica a la rama predeterminada, así que también cuentan las reglas repartidas entre varios rulesets, los rulesets que apuntan a la rama por su nombre y los rulesets de la organización. Las reglas clásicas de protección de rama no cuentan. Estos ajustes no son condiciones de publicación. No detienen a quien puede abrir y fusionar pull requests con tu cuenta. Para eso, esta plataforma se apoya en las condiciones de publicación y en las comprobaciones que hacen que las versiones sospechosas esperen la confirmación de un administrador.',
           ],
         },
         {

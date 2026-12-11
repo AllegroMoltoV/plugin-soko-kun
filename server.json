@@ -3,7 +3,7 @@
   "name": "io.github.AllegroMoltoV/plugin-soko-kun",
   "title": "Plugin Soko-kun",
   "description": "Search, inspect, and submit third-party OBS Studio plugins in a free, unofficial registry.",
-  "version": "0.3.27",
+  "version": "0.3.28",
   "websiteUrl": "https://soko-kun.a11v.dev",
   "icons": [
     {
