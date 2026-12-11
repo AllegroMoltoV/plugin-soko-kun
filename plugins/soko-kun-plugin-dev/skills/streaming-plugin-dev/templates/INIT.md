@@ -89,9 +89,7 @@ and run them together at a time when the author does not use the computer.
 ### Phase 3: release and listing
 
 <!--
-Each external operation needs the author's approval, for example making the repository public, pushing branches
-and tags, opening and merging pull requests, publishing the release, turning on immutable releases, and registering
-on Plugin Soko-kun.
+Each external operation needs the author's approval.
 -->
 
 ## Completion criteria

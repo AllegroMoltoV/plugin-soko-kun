@@ -14,13 +14,11 @@ If the author wants to sell the files only, or to restrict commercial use, stop 
 
 ## Connect and sign in
 
-With the author's approval, add the server to Claude Code. The command changes Claude Code's settings outside the working tree.
-
 ```sh
 claude mcp add --transport http plugin-soko-kun https://soko-kun.a11v.dev/mcp
 ```
 
-If the author registered the old URL `https://soko-kun.allegromoltov.jp/mcp`, run `claude mcp remove <name>` first and add the new URL, with the author's approval for both. With the old URL, signing in fails.
+If the author registered the old URL `https://soko-kun.allegromoltov.jp/mcp`, run `claude mcp remove <name>` first and add the new URL. With the old URL, signing in fails.
 
 Searching and reading details work without signing in. `submit_plugin` and `list_my_plugins` need a GitHub sign-in: the author runs `/mcp` in Claude Code and chooses `plugin-soko-kun`. The author must have admin permission on the repository. Plugin Soko-kun never gets write access to the repository.
 
@@ -96,7 +94,7 @@ Do not write README instructions that remove the macOS quarantine attribute (`xa
 
 With the author's approval, call `submit_plugin` with the repository URL and a `category` that the author chose: `audio-filter`, `video-filter`, `source`, `transition`, `dock-ui`, `output`, or `other`. Registering is needed once per repository. It can be called up to 10 times in 24 hours.
 
-If it is refused, it returns a reason code and how to fix it. Common codes: `not_admin`, `private_repository`, `archived_repository`, `no_license`, `license_unrecognized`, `license_not_open`, `not_obs_plugin`, `no_release`, `no_verifiable_asset`, `not_immutable`, `installer_not_allowed`, `no_attestation`, `unsupported_tag`, `duplicate`. The fixes are on the submit page. Fix the cause, and submit again after the author's approval.
+If it is refused, it returns a reason code and how to fix it. Common codes: `not_admin`, `private_repository`, `archived_repository`, `no_license`, `license_unrecognized`, `license_not_open`, `not_obs_plugin`, `no_release`, `no_verifiable_asset`, `not_immutable`, `installer_not_allowed`, `no_attestation`, `unsupported_tag`, `duplicate`. The fixes are on the submit page. Fix the cause and submit again.
 
 The plugin starts as waiting for checks. Checks run every 15 minutes, and a result can take about 30 minutes or more. The plugin does not appear in search until a release passes.
 
@@ -110,7 +108,7 @@ Plugin Soko-kun picks up new releases without a new submission. Call `list_my_pl
 | `checking` | Checks or review not finished | Call again at each `checkAgainAfter` until the state changes |
 | `held` | Waiting for an administrator | Tell the author the blockers and their `fix`. For `review_serious`, the author can fix the serious findings and publish a new release. To explain an intended change, open an issue at https://github.com/AllegroMoltoV/plugin-soko-kun/issues with the author's approval |
 | `rejected` | A listing condition failed | Fix the blockers and publish a new release |
-| `suspended` | Stopped by an administrator, or malware detected | Tell the author the blockers. To contact the administrator, open an issue from the blocker link with the author's approval |
+| `suspended` | Stopped by an administrator, or malware detected | Read the blockers and contact the administrator |
 
 The license blockers `no_license`, `license_unrecognized`, and `license_not_open` wait for the author and apply to every version, including versions listed before the license condition existed. `license_pending` means the license at the tag has not been checked yet.
 

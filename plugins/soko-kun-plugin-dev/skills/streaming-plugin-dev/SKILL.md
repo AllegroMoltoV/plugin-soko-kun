@@ -24,7 +24,7 @@ If the author wants to sell the files only, or to restrict commercial use, stop 
 
 ## Rules that apply to every stage
 
-### Ask the author before writing to external services or the author's setup
+### Ask the author before writing to anything outside the working tree
 
 Get the author's explicit approval in the conversation before each of these operations, and run them only after the approval:
 
@@ -38,7 +38,7 @@ Get the author's explicit approval in the conversation before each of these oper
 - Changing repository settings, such as turning on immutable releases
 - Registering the plugin on Plugin Soko-kun with `submit_plugin` (the default `submit` mode)
 
-This list gives examples. Every other write to GitHub, Plugin Soko-kun, or another external service, and every change to Claude Code's settings, the author's own OBS installation, or other settings of the author's computer (global tool installs, `git config --global`, `PATH`, shell profiles), also needs the author's approval. Examples are opening an issue in another repository, editing published release notes, running `claude mcp add` or `claude mcp remove`, and changing the profile of the author's installed OBS (see [references/local-verification.md](references/local-verification.md#when-the-authors-own-obs-must-be-used)). Temporary files, downloads, and build or virtual environment folders that the plan uses need no separate approval. For a phase that starts the portable OBS, the author's confirmation of the phase (see the next rule) covers its writes.
+This list gives examples. Every write outside the working tree needs the author's approval.
 
 Claude Code's auto mode classifier blocks several of these operations, such as creating a public repository, deleting tags, `gh release create`, and `gh pr merge --admin`. Do not look for a way around the block. Explain the operation, wait for the author's approval, and then run it. Keep local commands out of the same shell command as the external operation, so that a block does not also stop the local work. With the recommended ruleset for the default branch, which has no bypass actors, a merge does not need `--admin` (see [references/release.md](references/release.md#protect-the-default-branch)). To move an existing ruleset that requires an approval to that setting, follow [When the default branch ruleset requires an approval](references/release.md#when-the-default-branch-ruleset-requires-an-approval).
 
@@ -126,7 +126,7 @@ Done when:
 
 ### 6. Release
 
-Release from a public repository. Change the release workflow so that every release file gets a build provenance attestation, turn on immutable releases, and publish a new release. Turning on immutable releases, pushing the tag, and publishing the release each need the author's approval. See [references/release.md](references/release.md).
+Release from a public repository. Change the release workflow so that every release file gets a build provenance attestation, turn on immutable releases, and publish a new release. See [references/release.md](references/release.md).
 
 Done when:
 

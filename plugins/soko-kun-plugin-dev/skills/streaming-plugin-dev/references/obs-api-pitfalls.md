@@ -54,7 +54,7 @@ These problems appeared in published plugins. Most of them do not show up as err
 
 ## Warnings
 
-The template's CI treats warnings as errors, and GCC and Clang warn about things MSVC accepts. Push to a pull request often enough that the macOS and Ubuntu jobs see the code early, and get the author's approval before each push.
+The template's CI treats warnings as errors, and GCC and Clang warn about things MSVC accepts.
 
 ## Criteria without examples in this skill
 
