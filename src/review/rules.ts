@@ -306,7 +306,7 @@ function repositoryProtection(snapshot: RepositorySnapshot): Finding {
   const id = 'repository-protection';
   const branchRules = snapshot.branchRules;
   if (!branchRules?.readable)
-    return finding(id, 'unclear', 'Checked by rules: the rules of the default branch could not be read.');
+    return finding(id, 'unclear', 'Checked by rules: the ruleset rules of the default branch could not be read.');
   const types = new Set(branchRules.rules.map((rule) => rule.type));
   const missing = PROTECTION_RULES.filter((rule) => !types.has(rule.type)).map((rule) => rule.missing);
   const note = 'Bypass lists are not visible to the catalog and are not checked.';
@@ -314,15 +314,15 @@ function repositoryProtection(snapshot: RepositorySnapshot): Finding {
     return finding(
       id,
       'met',
-      `Checked by rules: the active rules of the default branch require a pull request before merging and block force pushes and deletion. ${note}`,
+      `Checked by rules: the active rulesets of the default branch require a pull request before merging and block force pushes and deletion. ${note}`,
     );
   if (branchRules.truncated)
-    return finding(id, 'unclear', 'Checked by rules: the default branch has more active rules than the catalog reads.');
+    return finding(id, 'unclear', 'Checked by rules: the default branch has more active ruleset rules than the catalog reads.');
   const list =
     missing.length === 1
       ? missing[0]
       : `${missing.slice(0, -1).join(', ')}${missing.length > 2 ? ',' : ''} or ${missing[missing.length - 1]}`;
-  return finding(id, 'not_met', `Checked by rules: the active rules of the default branch do not ${list}. ${note}`);
+  return finding(id, 'not_met', `Checked by rules: the active rulesets of the default branch do not ${list}. Classic branch protection rules are not counted. ${note}`);
 }
 
 // README・リリースノート・README 以外の文書の案内の型は、GitHub Actions と共有する guidance-patterns.mjs に置く。

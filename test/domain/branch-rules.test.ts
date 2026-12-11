@@ -4,7 +4,7 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { Budget } from '../../src/budget';
 import { collectReviewFiles } from '../../src/domain/release-checks';
-import { GitHubClient } from '../../src/github';
+import { GitHubClient, GitHubError } from '../../src/github';
 import { judgeByRules } from '../../src/review/rules';
 import { releaseCheckHandlers } from '../fixtures/github';
 import { network } from '../setup';
@@ -73,6 +73,44 @@ describe('collectReviewFiles の既定のブランチの規則', () => {
     use(http.get(`${base}/rules/branches/*`, () => new HttpResponse(null, { status: 404 })));
     const collected = await collectReviewFiles(github(), 'owner', 'plugin', 'v1.0.0');
     expect(collected.branchRules).toEqual({ readable: false });
+    expect(protection(collected)).toBe('unclear');
+  });
+
+  // 1 ページの上限まで返ったときは、読まなかった規則に 3 つのどれかがあるかもしれないため、満たさないとしない。
+  it('規則が 1 ページの上限の 100 件まで返り、3 つがそろわなければ判定不能にする', async () => {
+    const many = Array.from({ length: 100 }, () => ({ type: 'required_signatures' }));
+    use(http.get(`${base}/rules/branches/*`, () => HttpResponse.json(many)));
+    const collected = await collectReviewFiles(github(), 'owner', 'plugin', 'v1.0.0');
+    expect(collected.branchRules).toMatchObject({ readable: true, truncated: true });
+    expect(protection(collected)).toBe('unclear');
+  });
+
+  it('配列でない応答は規則が無いものとして、満たさない側に倒す', async () => {
+    use(http.get(`${base}/rules/branches/*`, () => HttpResponse.json({ message: 'unexpected' })));
+    const collected = await collectReviewFiles(github(), 'owner', 'plugin', 'v1.0.0');
+    expect(collected.branchRules).toEqual({ readable: true, truncated: false, rules: [] });
+    expect(protection(collected)).toBe('not_met');
+  });
+
+  // GitHub 全体の障害やレート制限を判定不能として保存せず、検査の試行として次の起動でやり直すため。
+  it('規則の取得が 503 なら、判定不能にせず例外を投げ直す', async () => {
+    use(http.get(`${base}/rules/branches/*`, () => new HttpResponse(null, { status: 503 })));
+    const error = await collectReviewFiles(github(), 'owner', 'plugin', 'v1.0.0').catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(GitHubError);
+    expect((error as GitHubError).kind).toBe('unavailable');
+  });
+
+  it('URL のパスに使えない文字を含む既定のブランチの名前は、規則を問い合わせずに判定不能にする', async () => {
+    const calls: string[] = [];
+    use(
+      http.get(base, () => HttpResponse.json({ default_branch: 'feature/ü' })),
+      http.get(`${base}/rules/branches/*`, () => {
+        calls.push('rules');
+        return HttpResponse.json([]);
+      }),
+    );
+    const collected = await collectReviewFiles(github(), 'owner', 'plugin', 'v1.0.0');
+    expect(calls).toEqual([]);
     expect(protection(collected)).toBe('unclear');
   });
 });
