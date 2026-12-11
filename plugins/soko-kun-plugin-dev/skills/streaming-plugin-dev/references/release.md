@@ -113,6 +113,6 @@ The ruleset does not stop anyone who can open and merge pull requests with the a
 
 If the default branch ruleset requires one approving review, an author who develops alone cannot approve or merge their own pull request. Earlier guidance added the Repository admin role to the bypass list with `"bypass_mode": "pull_request"` ("For pull requests only" on the rules page) and merged with `gh pr merge <n> --admin`. That setting still counts toward `repository-protection`, but the approval stops nothing for an author who develops alone, and a merge with the bypass also skips the required checks.
 
-To move to the recommended setting, get the author's approval, then change the branch ruleset: set `required_approving_review_count` to 0 and remove the Repository admin role from the bypass list. Change it on `https://github.com/<owner>/<repo>/settings/rules` with the author, or with `PUT /repos/{owner}/{repo}/rulesets/{ruleset_id}`. Then confirm the rules with `gh api repos/<owner>/<repo>/rules/branches/<default branch>`. Merge later pull requests with `gh pr merge <n>` without `--admin`, each after the author's approval.
+The author decides whether to change it. When changing a ruleset through the API, keep every other rule and exception, because an update replaces the whole lists of rules and exceptions.
 
 On the GitHub Free plan, rulesets cannot be used for private repositories (the API returns 403).
