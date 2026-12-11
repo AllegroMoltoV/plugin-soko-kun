@@ -113,19 +113,21 @@ The ruleset does not stop anyone who can open and merge pull requests with the a
 
 If the default branch ruleset requires one approving review, an author who develops alone cannot approve or merge their own pull request. Earlier guidance added the Repository admin role to the bypass list with `"bypass_mode": "pull_request"` ("For pull requests only" on the rules page) and merged with `gh pr merge <n> --admin`. That setting still counts toward `repository-protection`, but the approval stops nothing for an author who develops alone, and a merge with the bypass also skips the required checks.
 
-To move to the recommended setting, get the author's approval first. Change only the approval count and the Repository admin exception, and keep every other rule and exception. The author can make the same change on `https://github.com/<owner>/<repo>/settings/rules`. With the API:
+To move to the recommended setting, change only the approval count and the Repository admin exception, and keep every other rule and exception. The author can make the same change on `https://github.com/<owner>/<repo>/settings/rules`. With the API, run the commands below in a POSIX shell such as Git Bash. Windows PowerShell 5.1 breaks the quotes of the `--jq` expression and saves `>` output as UTF-16.
 
-1. Find the ruleset that targets the default branch with `gh api repos/<owner>/<repo>/rulesets`, and save it with `gh api repos/<owner>/<repo>/rulesets/<id> > ruleset-before.json`. Keep this file until the change is confirmed. It records the setting to restore.
-2. Build the request body from the current ruleset. It sends only `rules` and `bypass_actors`, sets the approval count to 0, and drops only the Repository admin role (`RepositoryRole` 5):
+1. Find the ruleset that holds the approval rule. `gh api repos/<owner>/<repo>/rules/branches/<default branch>` returns each active rule with its `ruleset_id` and `ruleset_source_type`. Use the `ruleset_id` of the `pull_request` rule. If its `ruleset_source_type` is `Organization`, stop and tell the author: an organization owner changes that ruleset. If other repository rulesets for the default branch also list the Repository admin role in `bypass_actors`, tell the author as well.
+2. Save the ruleset with `gh api repos/<owner>/<repo>/rulesets/<id> > ruleset-before.json`. Keep this file until the change is confirmed. It records the setting to restore.
+3. Build the request body from the current ruleset. It sends only `rules` and `bypass_actors`, sets the approval count to 0, and drops every entry for the Repository admin role (`RepositoryRole` 5), including one with `"bypass_mode": "always"`:
 
    ```sh
    gh api repos/<owner>/<repo>/rulesets/<id> --jq '{rules: [.rules[] | if .type == "pull_request" then .parameters.required_approving_review_count = 0 else . end], bypass_actors: [.bypass_actors[] | select((.actor_type == "RepositoryRole" and .actor_id == 5) | not)]}' > ruleset-body.json
    ```
 
    Do not write the body by hand. `rules` and `bypass_actors` replace the whole lists, so a body with only some rules, or an empty `bypass_actors`, removes the rules and exceptions that the author added, such as required status checks or an exception for an automation app.
-3. Send it with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input ruleset-body.json`. Fields that the body leaves out, such as `name`, `target`, `conditions`, and `enforcement`, keep their values.
-4. Confirm the result in two places, because `rules/branches` does not show exceptions:
-   - `gh api repos/<owner>/<repo>/rules/branches/<default branch>` lists `pull_request` with `required_approving_review_count` 0, `non_fast_forward`, `deletion`, and the other rules from `ruleset-before.json`.
+4. Show the author the difference between `ruleset-before.json` and `ruleset-body.json`, and get the author's approval for the change. If the `pull_request` rule has `"require_code_owner_review": true`, a non-empty `required_reviewers`, or `"require_last_push_approval": true`, say so: these can still require a review from someone other than the author, and without the exception the author may not be able to merge their own pull request. Let the author decide whether to turn them off or to keep the current setting.
+5. After the approval, send the body with `gh api -X PUT repos/<owner>/<repo>/rulesets/<id> --input ruleset-body.json`. Fields that the body leaves out, such as `name`, `target`, `conditions`, and `enforcement`, keep their values.
+6. Confirm the result in two places, because `rules/branches` does not show exceptions:
+   - `gh api repos/<owner>/<repo>/rules/branches/<default branch>` lists `pull_request` with `required_approving_review_count` 0 and the same other rules as before. `repository-protection` needs `pull_request`, `non_fast_forward`, and `deletion` among them.
    - `gh api repos/<owner>/<repo>/rulesets/<id>` shows the `bypass_actors` from `ruleset-before.json` without the Repository admin role, and the same `name`, `target`, `conditions`, and `enforcement`.
 
 Merge later pull requests with `gh pr merge <n>` without `--admin`, each after the author's approval.

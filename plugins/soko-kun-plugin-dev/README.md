@@ -15,7 +15,7 @@ The skill guides Claude Code through each stage of building an OBS Studio plugin
 
 The skill follows the [listing conditions and review criteria](https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md) of Plugin Soko-kun. Before planning, it tells the author that a listed plugin is free to download and that anyone can use its code commercially under the conditions of its license.
 
-The skill asks the author for approval before each operation that writes outside the working tree, such as creating a repository, pushing, changing a ruleset, publishing a release, or registering the plugin.
+The skill asks the author for approval before each operation that writes to GitHub, Plugin Soko-kun, other external services, Claude Code's settings, or the author's own OBS installation, such as creating a repository, pushing, changing a ruleset, publishing a release, or registering the plugin.
 
 ## Install
 
