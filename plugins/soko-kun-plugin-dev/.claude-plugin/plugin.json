@@ -1,8 +1,8 @@
 {
   "name": "soko-kun-plugin-dev",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "displayName": "Soko-kun Plugin Dev",
-  "description": "A skill for building OBS Studio plugins with Claude Code: planning, scaffolding from obs-plugintemplate, verification in OBS and in CI, releases with build provenance attestations, and listing on Plugin Soko-kun",
+  "description": "The process of developing and publishing an OBS Studio plugin, from planning to a listing on Plugin Soko-kun",
   "author": {
     "name": "AllegroMoltoV",
     "url": "https://github.com/AllegroMoltoV"

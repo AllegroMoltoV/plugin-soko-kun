@@ -9,7 +9,7 @@
     {
       "name": "soko-kun-plugin-dev",
       "source": "./plugins/soko-kun-plugin-dev",
-      "description": "A skill for building OBS Studio plugins with Claude Code and listing them on Plugin Soko-kun"
+      "description": "The process of developing and publishing an OBS Studio plugin, from planning to a listing on Plugin Soko-kun"
     }
   ]
 }

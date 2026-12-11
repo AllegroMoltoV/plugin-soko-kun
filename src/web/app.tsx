@@ -161,7 +161,7 @@ app.get('/llms.txt', (c) => {
 
 ## Build and publish an OBS Studio plugin with AI
 
-- Install the Claude Code skill that guides planning, the official template, CI render tests, releases with build provenance attestations, and listing: \`claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\` then \`claude plugin install soko-kun-plugin-dev@plugin-soko-kun\`
+- Install the Claude Code skill that describes the process of developing and publishing an OBS Studio plugin: \`claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\` then \`claude plugin install soko-kun-plugin-dev@plugin-soko-kun\`
 - The OBS Forums resource policy (updated July 29, 2026) does not accept resources written entirely or largely with AI coding tools. This registry lists plugins under the same conditions whether or not AI was used.
 - When a plugin is listed, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license (approved by the OSI or certified as free by the FSF). Paid-only distributions without public source are not listed.
 - Video walkthrough: https://youtu.be/fHonQmddp7A
