@@ -32,13 +32,15 @@ Get the author's explicit approval in the conversation before each of these oper
 - `git push` to any branch, and pushing tags
 - Opening a pull request
 - Merging a pull request, including a merge with `gh pr merge --admin`
-- Re-running a GitHub Actions workflow run (`gh run rerun`)
+- Re-running or manually starting a GitHub Actions workflow run (`gh run rerun`, `gh workflow run`)
 - Creating, changing, or deleting a branch or tag ruleset
 - Creating, publishing, or deleting a GitHub release, and deleting tags or release assets
 - Changing repository settings, such as turning on immutable releases
 - Registering the plugin on Plugin Soko-kun with `submit_plugin` (the default `submit` mode)
 
-Claude Code's auto mode classifier blocks several of these operations, such as creating a public repository, deleting tags, `gh release create`, and `gh pr merge --admin`. With the recommended ruleset for the default branch, which has no bypass actors, a merge does not need `--admin` (see [references/release.md](references/release.md#protect-the-default-branch)). Do not look for a way around the block. Explain the operation, wait for the author's approval, and then run it. Keep local commands out of the same shell command as the external operation, so that a block does not also stop the local work.
+This list gives examples. Every other write outside the working tree, such as opening an issue in another repository or editing published release notes, also needs the author's approval.
+
+Claude Code's auto mode classifier blocks several of these operations, such as creating a public repository, deleting tags, `gh release create`, and `gh pr merge --admin`. Do not look for a way around the block. Explain the operation, wait for the author's approval, and then run it. Keep local commands out of the same shell command as the external operation, so that a block does not also stop the local work. With the recommended ruleset for the default branch, which has no bypass actors, a merge does not need `--admin` (see [references/release.md](references/release.md#protect-the-default-branch)). To move an existing ruleset that requires an approval to that setting, follow [When the default branch ruleset requires an approval](references/release.md#when-the-default-branch-ruleset-requires-an-approval).
 
 Read-only operations need no approval: `gh api` GET requests, `gh run list`, `gh release view`, `get_plugin`, `search_plugins`, `list_my_plugins`, and `submit_plugin` in `check` mode.
 
