@@ -180,7 +180,7 @@ export function buildMcpServer(env: Env, user?: SignedInUser, options: BuildOpti
     {
       name: 'plugin-soko-kun',
       title: 'Plugin Soko-kun',
-      version: '0.3.29',
+      version: '0.3.30',
       websiteUrl: env.ORIGIN,
       icons: [
         { src: `${env.ORIGIN}/logo.png`, mimeType: 'image/png', sizes: ['256x256'] },
@@ -257,7 +257,7 @@ export function buildMcpServer(env: Env, user?: SignedInUser, options: BuildOpti
       title: 'Get an OBS Studio plugin',
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       description: withNotice(
-        `Get details of an OBS Studio plugin by its id (owner/repository). Download links are included only for listed plugins. In listedRelease.files, kind is inferred from the file name: debug for debug symbols, source for source code archives, and plugin for all other files. The top-level os does not count debug symbol files. ${PRICING_NOTE} ${UNTRUSTED_NOTE}`,
+        `Get details of an OBS Studio plugin by its id (owner/repository). Download links are included only for listed plugins. In listedRelease.files, kind is inferred from the file name: checksum for checksum and signature files, debug for debug symbols, source for source code archives, and plugin for all other files. The top-level os does not count debug symbol files. ${PRICING_NOTE} ${UNTRUSTED_NOTE}`,
       ),
       inputSchema: {
         id: z

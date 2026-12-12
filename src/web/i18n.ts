@@ -321,7 +321,7 @@ const en: Dict = {
   listedPeriod: (from, until) => `Listed here from ${from} to ${until ?? 'now'}`,
   noticesTitle: 'Notices',
   noticesIntro:
-    'These are versions that this platform suspended. If you downloaded one of these files during the listed period, delete the plugin folder from the OBS Studio plugins folder and scan your PC.',
+    'These are versions that this platform suspended. If you downloaded one of these files, delete the plugin folder from the OBS Studio plugins folder and scan your PC.',
   noticesEmpty: 'There are no notices.',
   sideAgentTitle: 'Use from AI agents',
   sideAgentBody:
@@ -502,7 +502,7 @@ const ja: Dict = {
   listedPeriod: (from, until) => `このプラットフォームでの掲載: ${from} から ${until ?? '現在'} まで`,
   noticesTitle: '告知',
   noticesIntro:
-    'このプラットフォームが掲載を止めた版の一覧です。掲載の期間にこれらのファイルをダウンロードした場合は、OBS Studio のプラグインのフォルダーから該当のプラグインのフォルダーを削除し、PC をスキャンしてください。',
+    'このプラットフォームが掲載を止めた版の一覧です。これらのファイルをダウンロードした場合は、OBS Studio のプラグインのフォルダーから該当のプラグインのフォルダーを削除し、PC をスキャンしてください。',
   noticesEmpty: '告知はありません。',
   sideAgentTitle: 'AI エージェントから使う',
   sideAgentBody:
@@ -680,7 +680,7 @@ const zhHans: Dict = {
   listedPeriod: (from, until) => `在本平台的收录期间：${from} 至 ${until ?? '现在'}`,
   noticesTitle: '公告',
   noticesIntro:
-    '以下是本平台已停止收录的版本。如果您在收录期间下载了这些文件，请从 OBS Studio 的插件文件夹中删除该插件的文件夹，并扫描您的电脑。',
+    '以下是本平台已停止收录的版本。如果您下载了这些文件，请从 OBS Studio 的插件文件夹中删除该插件的文件夹，并扫描您的电脑。',
   noticesEmpty: '暂无公告。',
   sideAgentTitle: '通过 AI 代理使用',
   sideAgentBody:
@@ -853,7 +853,7 @@ const zhHant: Dict = {
   listedPeriod: (from, until) => `在本平台的收錄期間：${from} 至 ${until ?? '現在'}`,
   noticesTitle: '公告',
   noticesIntro:
-    '以下是本平台已停止收錄的版本。如果您在收錄期間下載了這些檔案，請從 OBS Studio 的外掛資料夾中刪除該外掛的資料夾，並掃描您的電腦。',
+    '以下是本平台已停止收錄的版本。如果您下載了這些檔案，請從 OBS Studio 的外掛資料夾中刪除該外掛的資料夾，並掃描您的電腦。',
   noticesEmpty: '目前沒有公告。',
   sideAgentTitle: '透過 AI 代理使用',
   sideAgentBody:
@@ -1033,7 +1033,7 @@ const ko: Dict = {
   listedPeriod: (from, until) => `이 플랫폼의 게재 기간: ${from}부터 ${until ?? '현재'}까지`,
   noticesTitle: '공지',
   noticesIntro:
-    '이 플랫폼이 게재를 중지한 버전 목록입니다. 게재 기간에 이 파일을 다운로드했다면 OBS Studio의 플러그인 폴더에서 해당 플러그인 폴더를 삭제하고 PC를 검사해 주세요.',
+    '이 플랫폼이 게재를 중지한 버전 목록입니다. 이 파일을 다운로드했다면 OBS Studio의 플러그인 폴더에서 해당 플러그인 폴더를 삭제하고 PC를 검사해 주세요.',
   noticesEmpty: '공지가 없습니다.',
   sideAgentTitle: 'AI 에이전트에서 사용하기',
   sideAgentBody:
@@ -1213,7 +1213,7 @@ const ptBR: Dict = {
   listedPeriod: (from, until) => `Listada aqui de ${from} até ${until ?? 'agora'}`,
   noticesTitle: 'Avisos',
   noticesIntro:
-    'Estas são as versões que esta plataforma suspendeu. Se você baixou um destes arquivos durante o período listado, apague a pasta do plugin da pasta de plugins do OBS Studio e verifique seu PC.',
+    'Estas são as versões que esta plataforma suspendeu. Se você baixou um destes arquivos, apague a pasta do plugin da pasta de plugins do OBS Studio e verifique seu PC.',
   noticesEmpty: 'Não há avisos.',
   sideAgentTitle: 'Use com agentes de IA',
   sideAgentBody:
@@ -1393,7 +1393,7 @@ const es419: Dict = {
   listedPeriod: (from, until) => `En la lista de esta plataforma desde ${from} hasta ${until ?? 'ahora'}`,
   noticesTitle: 'Avisos',
   noticesIntro:
-    'Estas son las versiones que esta plataforma suspendió. Si descargaste uno de estos archivos durante el período indicado, borra la carpeta del plugin de la carpeta de plugins de OBS Studio y analiza tu PC.',
+    'Estas son las versiones que esta plataforma suspendió. Si descargaste uno de estos archivos, borra la carpeta del plugin de la carpeta de plugins de OBS Studio y analiza tu PC.',
   noticesEmpty: 'No hay avisos.',
   sideAgentTitle: 'Úsalo con agentes de IA',
   sideAgentBody:

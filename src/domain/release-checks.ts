@@ -21,7 +21,7 @@ import {
 import { getPluginViewByInternalId } from './catalog';
 import { parseDeclarations, readDeclarations, type StoredDeclarations } from './declarations';
 import { licenseAtCommit } from './license';
-import { OS_VALUES } from './metadata';
+import { isDebugAsset, OS_VALUES } from './metadata';
 import { readReleaseNotesHits } from './release-notes';
 import { MAX_REVIEW_ATTEMPTS } from './status';
 
@@ -167,9 +167,9 @@ async function checkOne(env: Env, budget: Budget, github: GitHubClient, row: Pen
   let declarations: StoredDeclarations | null = readDeclarations(row.declarations);
   if (row.config_state === 'pending') {
     budget.takeD1Query();
-    const assets = await env.DB.prepare('SELECT os FROM assets WHERE release_id = ?')
+    const assets = await env.DB.prepare('SELECT name, os FROM assets WHERE release_id = ?')
       .bind(row.github_release_id)
-      .all<{ os: string | null }>();
+      .all<{ name: string; os: string | null }>();
     const text = await github.getTextFile(
       row.owner,
       row.repo,
@@ -178,9 +178,10 @@ async function checkOne(env: Env, budget: Budget, github: GitHubClient, row: Pen
       row.commit_sha,
       MAX_CONFIG_BYTES,
     );
+    // デバッグ用のシンボルの配布物は、対応 OS の表示と同じく、宣言した OS の配布物に数えない。
     const config = parseConfig(
       text,
-      assets.results.map((asset) => asset.os),
+      assets.results.filter((asset) => !isDebugAsset(asset.name)).map((asset) => asset.os),
     );
     update('config_state = ?', config.state);
     // 版のタグの時点のライセンスを、宣言ファイルと同じ段で判定する。新しい版の行は最初の検査で必ずこの段を通る。

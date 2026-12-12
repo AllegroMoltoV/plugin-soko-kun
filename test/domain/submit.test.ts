@@ -176,6 +176,18 @@ describe('checkPlugin (確認のモード)', () => {
     expect(result.config.fix).toContain('"os"');
   });
 
+  // 宣言した OS の条件は、対応 OS の表示と同じく、デバッグ用のシンボルの配布物を数えない (qfj)。
+  it('宣言した OS の配布物がデバッグ用のシンボルだけなら、no_declared_assets を返す', async () => {
+    network.use(...githubHandlers({ debugSymbols: true }), ...releaseCheckHandlers());
+    network.use(
+      http.get(`https://api.github.com/repos/${OWNER}/${REPO}/contents/.soko-kun/config.json`, () =>
+        HttpResponse.text('{"os": ["linux"]}'),
+      ),
+    );
+    const result = (await checkPlugin(env, submitter, url)) as { config: { result: string } };
+    expect(result.config).toMatchObject({ result: 'no_declared_assets' });
+  });
+
   // 既定のブランチの名前は / などを含みうる。名前を API のパスに使うと、確認のモードが結果を返さず内部エラーになる。
   it('既定のブランチの名前に / を含むリポジトリでも、HEAD で読んで結果を返す', async () => {
     const refs: string[] = [];

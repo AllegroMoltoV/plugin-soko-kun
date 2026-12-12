@@ -50,11 +50,15 @@ export function isDebugAsset(assetName: string): boolean {
   );
 }
 
-export type AssetKind = 'plugin' | 'debug' | 'source';
+export type AssetKind = 'plugin' | 'checksum' | 'debug' | 'source';
 
-// 配布物の種類を名前から推定する。デバッグ用のシンボルとソースの一式は、利用者が入れるプラグインの本体ではない。
-// plugin はそれ以外のすべてで、検査値や署名のファイル (SHA256SUMS.txt、*.sig など) も含む。
+// 検査値と署名のファイル。名前の途中に md5 や sha を含むプラグインの本体を除かないよう、末尾の拡張子と名前全体の形でだけ判定する。
+const CHECKSUM = /\.(sha256|sha512|md5|sig|asc|minisig)$|^sha256sums|^checksums\.txt$/;
+
+// 配布物の種類を名前から推定する。検査値と署名のファイル、デバッグ用のシンボル、ソースの一式は、利用者が入れるプラグインの
+// 本体ではない。plugin はそれ以外のすべて。
 export function assetKind(assetName: string): AssetKind {
+  if (CHECKSUM.test(assetName.toLowerCase())) return 'checksum';
   if (isDebugAsset(assetName)) return 'debug';
   if (isSourceAsset(assetName)) return 'source';
   return 'plugin';
@@ -68,7 +72,7 @@ export function inferOs(assetName: string): Os | null {
 
 export type DownloadChoice<T> = { os: Os | null; asset: T };
 
-// 詳細ページのダウンロードボタンにする配布物を選ぶ。デバッグ用とソースは除き、OS ごとに 1 つを Windows・macOS・Linux の順で返す。
+// 詳細ページのダウンロードボタンにする配布物を選ぶ。検査値と署名のファイル、デバッグ用、ソースは除き、OS ごとに 1 つを Windows・macOS・Linux の順で返す。
 // 同じ OS の配布物が複数あるときは名前の辞書順の先頭にする。配布物を読むクエリは並び順を決めていないため、ここで決める。
 // OS を推定できる配布物が無ければ、残りの辞書順の先頭を os: null の 1 つで返す。残りも無ければ空を返す。
 export function downloadChoices<T extends { name: string; os: Os | null }>(assets: T[]): DownloadChoice<T>[] {
