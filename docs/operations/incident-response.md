@@ -25,7 +25,7 @@
    止めた版の配布物と SHA-256 は、その版の `assets` から読みます。コマンドは 1 行で実行します。`<owner/repo>` と `<tag>` は止めた版のものです。
 
    ```sh
-   npx wrangler d1 execute DB --remote --env production --command "SELECT r.tag, r.published_at, a.name, a.digest FROM releases r JOIN plugins p ON p.id = r.plugin_id JOIN assets a ON a.release_id = r.github_release_id WHERE (p.id = lower('<owner/repo>') OR lower(p.owner || '/' || p.repo) = lower('<owner/repo>')) AND r.tag = '<tag>';"
+   npx wrangler d1 execute DB --remote --env production --command "SELECT DISTINCT r.tag, r.published_at, a.name, a.digest FROM releases r JOIN plugins p ON p.id = r.plugin_id JOIN (SELECT release_id, name, digest FROM assets UNION SELECT github_release_id, asset_name, digest FROM listing_periods) a ON a.release_id = r.github_release_id WHERE (p.id = lower('<owner/repo>') OR lower(p.owner || '/' || p.repo) = lower('<owner/repo>')) AND r.tag = '<tag>';"
    ```
 
    告知に書く期間の始まりは、出力の `published_at` にある版の公開の日時にします。この期間に本サービスからダウンロードした利用者が影響を受けた可能性があります。
@@ -49,7 +49,7 @@
 告知の文には、次を含めます。
 
 - 影響を受けたプラグイン・版・配布物の SHA-256
-- 本サービスで掲載していた期間
+- 影響を受けた可能性のある期間 (始まりは版の公開の日時)
 - 利用者にしてほしいこと (該当の版のフォルダーを OBS Studio のプラグインのフォルダーから削除する、ウイルス対策ソフトでスキャンする、など)
 
 推測で原因や被害の範囲を書きません。わかっていないことは、調査中と書きます。
