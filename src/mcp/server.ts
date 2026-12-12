@@ -180,7 +180,7 @@ export function buildMcpServer(env: Env, user?: SignedInUser, options: BuildOpti
     {
       name: 'plugin-soko-kun',
       title: 'Plugin Soko-kun',
-      version: '0.3.29',
+      version: '0.3.30',
       websiteUrl: env.ORIGIN,
       icons: [
         { src: `${env.ORIGIN}/logo.png`, mimeType: 'image/png', sizes: ['256x256'] },
