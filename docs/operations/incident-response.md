@@ -22,7 +22,7 @@
 
    出力の `listing_periods` に、版ごとの配布物と掲載を始めた日時・終えた日時が出ます。これらの日時は、15 分ごとの定期処理が記録した時刻です。実際の掲載は、記録の始まりより前に始まっていることがあります。2 回の記録の間に掲載が始まって終わった版には、行がありません。そのため、行が無いことは、掲載していなかった証拠になりません。
 
-   止めた版の配布物と SHA-256 は、その版の `assets` から読みます。コマンドは 1 行で実行します。`<owner/repo>` と `<tag>` は止めた版のものです。
+   止めた版の配布物と SHA-256 は、その版の `assets` と `listing_periods` から読みます。コマンドは 1 行で実行します。`<owner/repo>` と `<tag>` は止めた版のものです。
 
    ```sh
    npx wrangler d1 execute DB --remote --env production --command "SELECT DISTINCT r.tag, r.published_at, a.name, a.digest FROM releases r JOIN plugins p ON p.id = r.plugin_id JOIN (SELECT release_id, name, digest FROM assets UNION SELECT github_release_id, asset_name, digest FROM listing_periods) a ON a.release_id = r.github_release_id WHERE (p.id = lower('<owner/repo>') OR lower(p.owner || '/' || p.repo) = lower('<owner/repo>')) AND r.tag = '<tag>';"
