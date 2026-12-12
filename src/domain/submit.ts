@@ -22,6 +22,7 @@ import {
   hasNativeSource,
   inferCategory,
   inferOs,
+  isDebugAsset,
   OS_VALUES,
   summarizeReadme,
 } from './metadata';
@@ -507,7 +508,11 @@ async function checkConfig(
     }
     throw error;
   }
-  const assetOs = assets.length > 0 ? assets.map((asset) => inferOs(asset.name)) : [...OS_VALUES];
+  // デバッグ用のシンボルの配布物は、対応 OS の表示と同じく、宣言した OS の配布物に数えない。
+  const assetOs =
+    assets.length > 0
+      ? assets.filter((asset) => !isDebugAsset(asset.name)).map((asset) => inferOs(asset.name))
+      : [...OS_VALUES];
   const parsed = parseConfig(text, assetOs);
   if (parsed.state === 'ok') {
     const notices = parsed.declarations.notices.map((code) => ({ code, message: NOTICE_TEXT[code] }));

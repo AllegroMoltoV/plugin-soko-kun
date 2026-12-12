@@ -1316,6 +1316,25 @@ describe('新しい版の検査の通信の検出の待ち', () => {
   });
 });
 
+describe('新しい版の検査の宣言した OS', () => {
+  // 宣言した OS の条件は、対応 OS の表示と同じく、デバッグ用のシンボルの配布物を数えない (qfj)。
+  it('宣言した OS の配布物がデバッグ用のシンボルだけの版は、no_declared_assets にする', async () => {
+    network.use(...githubHandlers({ debugSymbols: true }));
+    expect((await submitPlugin(env, submitter, `https://github.com/${OWNER}/${REPO}`)).ok).toBe(true);
+    network.resetHandlers();
+    network.use(
+      http.get('https://api.github.com/repos/:owner/:repo/contents/.soko-kun/config.json', () =>
+        HttpResponse.text('{"os": ["linux"]}'),
+      ),
+      ...releaseCheckHandlers(),
+    );
+    await runReleaseChecks(env, new Budget());
+    expect(await env.DB.prepare('SELECT config_state FROM release_checks').first('config_state')).toBe(
+      'no_declared_assets',
+    );
+  });
+});
+
 describe('新しい版の検査のタグのコミットの位置', () => {
   const check = () =>
     env.DB.prepare('SELECT diff_state, diff_hits FROM release_checks').first<{

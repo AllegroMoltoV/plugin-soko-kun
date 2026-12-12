@@ -63,6 +63,13 @@ describe('downloadChoices', () => {
       ]),
     ).toEqual([['windows', 'win-capture-audio-2.2.3-windows-x64.zip']]);
   });
+
+  // 検査値のファイルが本体より名前の辞書順で先に並んでも、ボタンが検査値のファイルを指さない (96o)。
+  it('検査値のファイルを選ばず、本体を選ぶ', () => {
+    expect(pick(['Beauti-Windows-0.11.2-x64.sha256', 'Beauti-Windows-0.11.2-x64.zip'])).toEqual([
+      ['windows', 'Beauti-Windows-0.11.2-x64.zip'],
+    ]);
+  });
 });
 
 describe('assetKind', () => {
@@ -88,6 +95,11 @@ describe('assetKind', () => {
     ['obs-command-source-0.5.1-obs28-macos-universal.pkg', 'plugin'],
     ['obs-studio-plugin-command-source-0.5.1-1.fc41.x86_64.rpm', 'plugin'],
     ['simple-white-noise-1.1.1-x86_64-linux-gnu.deb', 'plugin'],
+    ['Beauti-Windows-0.11.2-x64.sha256', 'checksum'],
+    ['SHA256SUMS-macos.txt', 'checksum'],
+    ['checksums.txt', 'checksum'],
+    // 名前の途中に md5 を含むプラグインの本体。
+    ['obs-md5-tool-1.0-windows-x64.zip', 'plugin'],
   ])('%s は %s', (name, expected) => {
     expect(assetKind(name)).toBe(expected);
   });
