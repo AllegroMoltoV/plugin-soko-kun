@@ -81,6 +81,10 @@ async function githubOutage() {
   return http.get('https://api.github.com/repositories/:id', () => new HttpResponse(null, { status: 503 }));
 }
 
+// GitHub の障害でリリースの一覧も取れない。ダウンロード数の記録を失敗させる。
+const releasesOutage = () =>
+  http.get('https://api.github.com/repos/:owner/:repo/releases', () => new HttpResponse(null, { status: 503 }));
+
 const bareRepo = (index: number) =>
   http.get(`https://api.github.com/repositories/${920000 + index}`, () =>
     HttpResponse.json({
@@ -346,6 +350,10 @@ describe('runCron の新しい版の検査と同期の優先', () => {
       ),
       http.get(
         `${base}/contents/*`,
+        redirected(() => new HttpResponse(null, { status: 404 })),
+      ),
+      http.get(
+        `${base}/readme`,
         redirected(() => new HttpResponse(null, { status: 404 })),
       ),
       http.get(
@@ -622,6 +630,7 @@ describe('runCron の同期の失敗', () => {
         calls.push(String(params.id));
         return new HttpResponse(null, { status: 503 });
       }),
+      releasesOutage(),
       ...releaseCheckHandlers(),
     );
     const report = await runCron(env);
@@ -1433,6 +1442,7 @@ describe('証明の検証のワークフローの起動', () => {
     const bodies: unknown[] = [];
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, async ({ request }) => {
@@ -1466,7 +1476,7 @@ describe('証明の検証のワークフローの起動', () => {
     await registerFixture();
     await env.DB.prepare("UPDATE attestation_checks SET result = 'passed'").run();
     await env.DB.prepare("UPDATE release_checks SET network_state = 'done'").run();
-    network.use(await githubOutage(), ...scannerHandlers({ mb: 0 }), ...releaseCheckHandlers());
+    network.use(await githubOutage(), releasesOutage(), ...scannerHandlers({ mb: 0 }), ...releaseCheckHandlers());
     const report = await runCron(withToken);
     expect(report.verifyDispatch).toBe('skipped_no_pending');
   });
@@ -1476,6 +1486,7 @@ describe('証明の検証のワークフローの起動', () => {
     await env.DB.prepare("UPDATE attestation_checks SET result = 'passed'").run();
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, () => HttpResponse.json({ workflow_run_id: 1 })),
@@ -1488,6 +1499,7 @@ describe('証明の検証のワークフローの起動', () => {
     await registerFixture();
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, () => new HttpResponse(null, { status: 401 })),
@@ -1545,7 +1557,7 @@ describe('runCron の MalwareBazaar の照会の試行', () => {
   const answer = (status: string) => () => HttpResponse.json({ query_status: status });
   const run = async (handler: ReturnType<typeof http.post>, budget?: Budget) => {
     network.resetHandlers();
-    network.use(await githubOutage(), handler, ...releaseCheckHandlers());
+    network.use(await githubOutage(), releasesOutage(), handler, ...releaseCheckHandlers());
     return runCron(env, budget);
   };
 
