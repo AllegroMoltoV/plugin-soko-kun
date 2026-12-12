@@ -16,7 +16,6 @@ describe('collectReviewFiles の README', () => {
   it('GitHub が表示する README を、名前と場所によらず取得して照合する', async () => {
     const text = '# Install\n\nxattr -cr OBS.app\n';
     network.use(
-      ...releaseCheckHandlers(),
       http.get('https://api.github.com/repos/:owner/:repo/readme', ({ request }) => {
         expect(new URL(request.url).searchParams.get('ref')).toBe('v1.0.0');
         return HttpResponse.json({
@@ -26,6 +25,7 @@ describe('collectReviewFiles の README', () => {
           content: btoa(text),
         });
       }),
+      ...releaseCheckHandlers(),
     );
     const collected = await collectReviewFiles(github(), 'owner', 'plugin', 'v1.0.0');
     expect(collected.readmePath).toBe('.GitHub/README.md');
@@ -38,10 +38,10 @@ describe('collectReviewFiles の README', () => {
 
   it('128 KB を超える README は読まずに、重大の not_met にする', async () => {
     network.use(
-      ...releaseCheckHandlers(),
       http.get('https://api.github.com/repos/:owner/:repo/readme', () =>
         HttpResponse.json({ path: 'README.md', size: 200 * 1024, encoding: 'base64', content: '' }),
       ),
+      ...releaseCheckHandlers(),
     );
     const collected = await collectReviewFiles(github(), 'owner', 'plugin', 'v1.0.0');
     expect(collected.readmeUnread).toBe(true);
@@ -50,8 +50,8 @@ describe('collectReviewFiles の README', () => {
 
   it('README が無ければ、セキュリティの機能の案内は無いものとする', async () => {
     network.use(
-      ...releaseCheckHandlers(),
       http.get('https://api.github.com/repos/:owner/:repo/readme', () => new HttpResponse(null, { status: 404 })),
+      ...releaseCheckHandlers(),
     );
     const collected = await collectReviewFiles(github(), 'owner', 'plugin', 'v1.0.0');
     expect(collected.readmePath).toBeNull();

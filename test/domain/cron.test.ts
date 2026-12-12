@@ -81,6 +81,10 @@ async function githubOutage() {
   return http.get('https://api.github.com/repositories/:id', () => new HttpResponse(null, { status: 503 }));
 }
 
+// GitHub の障害でリリースの一覧も取れない。ダウンロード数の記録を失敗させる。
+const releasesOutage = () =>
+  http.get('https://api.github.com/repos/:owner/:repo/releases', () => new HttpResponse(null, { status: 503 }));
+
 const bareRepo = (index: number) =>
   http.get(`https://api.github.com/repositories/${920000 + index}`, () =>
     HttpResponse.json({
@@ -346,6 +350,10 @@ describe('runCron の新しい版の検査と同期の優先', () => {
       ),
       http.get(
         `${base}/contents/*`,
+        redirected(() => new HttpResponse(null, { status: 404 })),
+      ),
+      http.get(
+        `${base}/readme`,
         redirected(() => new HttpResponse(null, { status: 404 })),
       ),
       http.get(
@@ -622,6 +630,7 @@ describe('runCron の同期の失敗', () => {
         calls.push(String(params.id));
         return new HttpResponse(null, { status: 503 });
       }),
+      releasesOutage(),
       ...releaseCheckHandlers(),
     );
     const report = await runCron(env);
@@ -1254,6 +1263,40 @@ describe('定期処理の異常の判定', () => {
   });
 });
 
+describe('定期処理が例外で終わる起動の通知', () => {
+  const WEBHOOK = 'https://discord.com/api/webhooks/123/token-for-test';
+
+  it('後段で例外が出ても、管理者へ知らせてから例外を投げる', async () => {
+    const contents: string[] = [];
+    network.use(
+      http.post(WEBHOOK, async ({ request }) => {
+        contents.push(((await request.json()) as { content: string }).content);
+        return HttpResponse.json({ id: '1' });
+      }),
+    );
+    // 後段の最後の画像の縮小版の読み込みで、コードの不具合のような例外を起こす。
+    const db = new Proxy(env.DB, {
+      get(target, property) {
+        if (property === 'prepare') {
+          return (sql: string) => {
+            if (sql.includes('i.blob_sha AS sha')) throw new TypeError('broken query https://example.invalid/secret');
+            return target.prepare(sql);
+          };
+        }
+        const value = Reflect.get(target, property);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    await expect(runCron({ ...env, DB: db, DISCORD_WEBHOOK_URL: WEBHOOK })).rejects.toThrow('broken query');
+    expect(contents).toHaveLength(1);
+    expect(contents[0]).toContain('定期処理が例外で終わりました: TypeError');
+    expect(contents[0]).not.toContain('example.invalid');
+    expect(await env.DB.prepare("SELECT key FROM admin_notifications WHERE key = 'h:error'").first('key')).toBe(
+      'h:error',
+    );
+  });
+});
+
 describe('新しい版の検査の無料枠の待ち', () => {
   it('無料枠が戻る時刻までは、レビューだけが残った版を選ばず、試行の回数も進めない', async () => {
     await registerFixture();
@@ -1433,6 +1476,7 @@ describe('証明の検証のワークフローの起動', () => {
     const bodies: unknown[] = [];
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, async ({ request }) => {
@@ -1466,7 +1510,7 @@ describe('証明の検証のワークフローの起動', () => {
     await registerFixture();
     await env.DB.prepare("UPDATE attestation_checks SET result = 'passed'").run();
     await env.DB.prepare("UPDATE release_checks SET network_state = 'done'").run();
-    network.use(await githubOutage(), ...scannerHandlers({ mb: 0 }), ...releaseCheckHandlers());
+    network.use(await githubOutage(), releasesOutage(), ...scannerHandlers({ mb: 0 }), ...releaseCheckHandlers());
     const report = await runCron(withToken);
     expect(report.verifyDispatch).toBe('skipped_no_pending');
   });
@@ -1476,6 +1520,7 @@ describe('証明の検証のワークフローの起動', () => {
     await env.DB.prepare("UPDATE attestation_checks SET result = 'passed'").run();
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, () => HttpResponse.json({ workflow_run_id: 1 })),
@@ -1488,6 +1533,7 @@ describe('証明の検証のワークフローの起動', () => {
     await registerFixture();
     network.use(
       await githubOutage(),
+      releasesOutage(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
       http.post(DISPATCH_URL, () => new HttpResponse(null, { status: 401 })),
@@ -1545,7 +1591,7 @@ describe('runCron の MalwareBazaar の照会の試行', () => {
   const answer = (status: string) => () => HttpResponse.json({ query_status: status });
   const run = async (handler: ReturnType<typeof http.post>, budget?: Budget) => {
     network.resetHandlers();
-    network.use(await githubOutage(), handler, ...releaseCheckHandlers());
+    network.use(await githubOutage(), releasesOutage(), handler, ...releaseCheckHandlers());
     return runCron(env, budget);
   };
 

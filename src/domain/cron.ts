@@ -633,19 +633,20 @@ export type VerifyDispatch = 'dispatched' | 'skipped_no_token' | 'skipped_no_pen
 
 // 証明の検証のワークフローを起動する (ADR 0014)。GitHub の schedule は起動しないことがあるため、Worker から起動する。
 // 対象の条件は、ワークフローが読む GET /internal/attestations/pending と同じにする (検証待ちの配布物と、通信の検出を待つ版)。
+// 例外を投げず、失敗として返す。続く管理者への通知の前に、起動を抜けないようにするため。
 async function dispatchVerify(env: Env, budget: Budget): Promise<VerifyDispatch> {
   const token = env.GITHUB_DISPATCH_TOKEN;
   if (!token) return 'skipped_no_token';
-  budget.takeD1Query();
-  const pending = await env.DB.prepare(
-    `SELECT 1 ${PENDING_ATTESTATIONS_FROM}
-     UNION ALL
-     SELECT 1 FROM release_checks c JOIN releases r ON r.github_release_id = c.github_release_id
-     JOIN plugins p ON p.id = r.plugin_id WHERE ${NETWORK_PENDING} AND r.commit_sha IS NOT NULL
-     LIMIT 1`,
-  ).first();
-  if (!pending) return 'skipped_no_pending';
   try {
+    budget.takeD1Query();
+    const pending = await env.DB.prepare(
+      `SELECT 1 ${PENDING_ATTESTATIONS_FROM}
+       UNION ALL
+       SELECT 1 FROM release_checks c JOIN releases r ON r.github_release_id = c.github_release_id
+       JOIN plugins p ON p.id = r.plugin_id WHERE ${NETWORK_PENDING} AND r.commit_sha IS NOT NULL
+       LIMIT 1`,
+    ).first();
+    if (!pending) return 'skipped_no_pending';
     const response = await budgetedFetch(budget, VERIFY_DISPATCH_URL, {
       method: 'POST',
       headers: {
@@ -669,13 +670,23 @@ async function dispatchVerify(env: Env, budget: Budget): Promise<VerifyDispatch>
 
 const HEALTH_BUDGET = `${HEALTH_KEY_PREFIX}budget`;
 const HEALTH_SYNC = `${HEALTH_KEY_PREFIX}sync`;
+const HEALTH_ERROR = `${HEALTH_KEY_PREFIX}error`;
+const ERROR_PREFIX = 'error_';
 
-// 起動の結果から、管理者に知らせる定期処理の異常を求める (課題 ufy)。どちらも、ログの report に残るだけでは気づけない。
+// 起動の結果から、管理者に知らせる定期処理の異常を求める (課題 ufy)。いずれも、ログの report に残るだけでは気づけない。
 // 3sb の不具合は、同期の後の段が予算切れで止まり続けたまま、約 14 日のあいだ気づかれなかった。
 export function cronHealth(report: CronReport): CronHealth {
   const health: CronHealth = [];
   if (report.stoppedBy?.startsWith('budget_')) {
     health.push({ key: HEALTH_BUDGET, subject: '定期処理が予算切れで途中で止まりました', detail: report.stoppedBy });
+  }
+  // 例外の名前だけを載せる。例外のメッセージには URL や秘密が入る場合があるため。
+  if (report.stoppedBy?.startsWith(ERROR_PREFIX)) {
+    health.push({
+      key: HEALTH_ERROR,
+      subject: '定期処理が例外で終わりました',
+      detail: report.stoppedBy.slice(ERROR_PREFIX.length),
+    });
   }
   // 成功が 0 件で、GitHub 全体の障害とみなす件数以上に失敗した起動。コードの不具合で全件が失敗しても、定期処理そのものは
   // 成功で終わるため。成功も失敗も無い起動 (同期の対象が無い、予算が無い、レート制限) は異常としない。
@@ -703,6 +714,8 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
   };
   // 後段のループが予算を使い切っても、最後に証明の検証のワークフローの起動と管理者への通知ができるよう取り分けておく。
   budget.reserve(FINAL_RESERVE, FINAL_QUERIES);
+  // 予算切れ以外の例外。取り分けの解放・証明の検証のワークフローの起動・管理者への通知を通してから投げ直す。
+  let failure: { error: unknown } | undefined;
   try {
     await runScans(env, budget, report);
     // 新しい版の検査は掲載に直接つながるため、量がプラグインの数に比例する同期より先に行う (ADR 0007)。
@@ -731,8 +744,12 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
     report.translated = await runTranslations(env, budget);
     report.previews = await runPreviews(env, budget);
   } catch (error) {
-    if (!(error instanceof BudgetExceededError)) throw error;
-    report.stoppedBy = `budget_${error.kind}`;
+    if (error instanceof BudgetExceededError) {
+      report.stoppedBy = `budget_${error.kind}`;
+    } else {
+      failure = { error };
+      report.stoppedBy = `${ERROR_PREFIX}${error instanceof Error ? error.name : 'unknown'}`;
+    }
   }
   budget.release();
   report.verifyDispatch = await dispatchVerify(env, budget);
@@ -740,5 +757,10 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
   report.adminNotify = await notifyAdmin(env, budget, cronHealth(report));
   report.subrequests = budget.subrequests;
   report.d1Queries = budget.d1Queries;
+  if (failure) {
+    // 投げ直すと scheduled は report をログに出さないため、ここで出す。通知はログの report を確かめるよう案内する。
+    console.log(JSON.stringify({ event: 'cron', ...report }));
+    throw failure.error;
+  }
   return report;
 }

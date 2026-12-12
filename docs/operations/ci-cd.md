@@ -27,7 +27,7 @@ GitHub Actions のワークフローの目的と権限、依存の更新、本�
 
 ### deploy.yml
 
-`deploy.yml` は、本番の設定がそろうまで手動実行だけで起動します。実行の順序は次のとおりです。
+`deploy.yml` は手動実行で起動します。実行の順序は次のとおりです。
 
 1. `npm ci` と `npm test` を実行する。
 2. `wrangler d1 migrations apply DB --remote --env production` で、本番の D1 にマイグレーションを適用する。
@@ -36,6 +36,8 @@ GitHub Actions のワークフローの目的と権限、依存の更新、本�
 ジョブ `deploy` は environment `production` で動きます。配備は同時に 1 つだけ実行し、実行中の配備を取り消しません。ジョブ `deploy` が成功すると、ジョブ `publish-registry` が MCP Registry へ公開します。手順は [公式 MCP Registry への登録](mcp-registry.md) に記載しています。
 
 ### verify.yaml
+
+`verify.yaml` の主な起動は、Worker の定期処理からの `workflow_dispatch` です。予備の 15 分ごとの `schedule` は、実際には予定より大幅に少ない回数しか動きません。
 
 `verify.yaml` は 3 つのジョブに分かれます。第三者の配布物とソースを処理するジョブ `scan` には `id-token: write` を付けません。MCP Registry は OIDC のトークンの `repository_owner` だけで `io.github.AllegroMoltoV/*` の公開権限を与えます。そのため、`scan` で動くツール (git・gh・grep・node・jq) の脆弱性を突かれた場合に、Registry の登録を書き換えられるトークンを発行させないためです。GitHub が用意する runner はジョブごとに別の仮想マシンで動くため、ジョブを分ければトークンを取る環境と第三者のデータを処理する環境を分けられます。
 
@@ -142,10 +144,11 @@ npx wrangler deploy --env production
 | 項目 | 設定 |
 | --- | --- |
 | ブランチ保護 | ruleset で `main` を保護する。ブランチの削除と force push を禁じる。PR を必須にし、マージには 1 名以上の承認と、`test`・`actionlint`・`dependency-review`・`analyze` の成功を求める。管理者のロールは、PR に限って ruleset の例外とする。この例外で `gh pr merge --admin` を使うと、承認とチェックの成功は強制されない。そのため、PR は、別の Claude Code のエージェントによる独立したレビューと、4 つのチェックの成功を確かめてからマージする。依頼者の作業で `main` へ直接 push するときに限り、`gh` で ruleset を一時的に無効にし、push の後に有効へ戻す |
+| タグの保護 | ruleset `release-tags` で、すべてのタグの作成・更新・削除を禁じる。管理者のロールは、常に ruleset の例外とする |
 | Secret scanning | 有効にする |
 | Push protection | 有効にする。秘密情報を含む push を拒否する |
 | Private vulnerability reporting | 有効にする。`/report` の非公開の通報の受付先である |
-| environment `production` | `AllegroMoltoV` の承認を必須にする保護ルールを設定する。配備できるブランチを `main` に限る |
+| environment `production` | `AllegroMoltoV` の承認を必須にする保護ルールを設定する。配備できるブランチを `main` に限る。管理者は承認を経ずにジョブを始められ (`can_admins_bypass` が `true`)、そのときは承認の記録が残らない |
 
 ### environment production の秘密情報と変数
 

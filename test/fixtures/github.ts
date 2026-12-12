@@ -122,6 +122,9 @@ export function releaseCheckHandlers() {
     http.get(`${base}/license`, () => HttpResponse.json({ license: { spdx_id: 'GPL-2.0' } })),
     http.get(`${base}/git/trees/:ref`, () => HttpResponse.json({ tree: [], truncated: false })),
     http.get(`${base}/contents/:file`, missing),
+    // README と、確認のモードが文書の照合に読む tarball。
+    http.get(`${base}/readme`, missing),
+    http.get(`${base}/tarball/:ref`, missing),
     // タグのコミットの位置は、既定のブランチにあるものとして返す。差分の比較は 404。
     http.get(`${base}/compare/:range`, ({ params }) =>
       String(params.range).startsWith('HEAD...')
