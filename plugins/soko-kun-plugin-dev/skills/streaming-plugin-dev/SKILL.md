@@ -65,7 +65,7 @@ Before planning, tell the author the following and confirm that it matches their
 ### 6. Release
 
 - Before each release, `submit_plugin` in `check` mode has been run and the author has seen the result.
-- The repository is public, the release is immutable, and every release file has a build provenance attestation (`attestation`, `immutable-release`).
+- The repository is public, the release is immutable, and every release file has a build provenance attestation from the workflow run for the release tag, verified before the draft is published (`attestation`, `immutable-release`).
 - The release has no `.exe` or `.msi` file (`distribution-format`), and its tag is on a commit of the default branch (`tag-not-on-default-branch`).
 - The default branch accepts changes only through pull requests and cannot be force-pushed or deleted (`repository-protection`).
 
