@@ -643,6 +643,8 @@ export function localIncludes(path: string, content: string, paths: string[]): s
 
 // run の値全体を囲む YAML の引用符を外してから、シェルの引用符内にある # を保護する。
 function scenarioLine(line: string): string {
+  // YAML の引用されていない値では Don't のような語中の引用符も通常の文字になる。
+  if (/^\s*(?:-\s+)?(?!run:)[\w.-]+:\s+[^\s'"]/.test(line)) return line.split(/\s#/, 1)[0] ?? '';
   const scalar = /^\s*(?:-\s+)?run:\s+(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(line);
   const text = scalar?.[1]?.replaceAll("''", "'") ?? scalar?.[2]?.replace(/\\(["\\])/g, '$1') ?? line;
   let quote = '';

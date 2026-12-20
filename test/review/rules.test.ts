@@ -279,6 +279,7 @@ describe('ci-scenario-tests', () => {
     '|\n          # ctest',
     'cmake --build build # obs64.exe',
     'cmake --build build\n      # ctest',
+    "cmake --build build\n      - name: Don't publish # obs64.exe\n        run: echo done",
     "'cmake --build build # obs64.exe'",
     '"cmake --build build # ctest"',
   ])('コメントを根拠に含めない: %s', (run) => {
