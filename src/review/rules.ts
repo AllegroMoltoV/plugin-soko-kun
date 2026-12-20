@@ -642,19 +642,29 @@ export function localIncludes(path: string, content: string, paths: string[]): s
 }
 
 // run の値全体を囲む YAML の引用符を外してから、シェルの引用符内にある # を保護する。
-function scenarioLine(line: string): string {
+function scenarioLine(line: string, inBlock: boolean): { code: string; inBlock: boolean } {
+  if (inBlock) {
+    const end = line.indexOf('#>');
+    if (end < 0) return { code: '', inBlock: true };
+    return scanCommand(line.slice(end + 2), '`');
+  }
   // YAML の引用されていない値では Don't のような語中の引用符も通常の文字になる。
-  if (/^\s*(?:-\s+)?(?!run:)[\w.-]+:\s+[^\s'"]/.test(line)) return line.split(/\s#/, 1)[0] ?? '';
+  if (/^\s*(?:-\s+)?(?!run:)[\w.-]+:\s+[^\s'"]/.test(line))
+    return { code: line.split(/\s#/, 1)[0] ?? '', inBlock: false };
   const scalar = /^\s*(?:-\s+)?run:\s+(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(line);
   const text = scalar?.[1]?.replaceAll("''", "'") ?? scalar?.[2]?.replace(/\\(["\\])/g, '$1') ?? line;
   // PowerShell のコマンドレットで始まる行ではパス末尾の \ を通常の文字として扱う。
-  if (/^\s*(?:(?:-\s+)?run:\s+)?(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b/i.test(text))
-    return text.slice(0, commentStart(text, '`'));
+  const powershell = scanCommand(text, '`');
+  if (text.includes('<#') || /^\s*(?:(?:-\s+)?run:\s+)?(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b/i.test(text))
+    return powershell;
   // シェルが不明な行では両方の解釈でコメントの外にある部分だけを使う。
-  return text.slice(0, Math.min(commentStart(text, '`'), commentStart(text, '\\')));
+  const bash = scanCommand(text, '\\');
+  return powershell.code.length < bash.code.length ? powershell : bash;
 }
 
-function commentStart(text: string, escapeChar: string): number {
+function scanCommand(text: string, escapeChar: string): { code: string; inBlock: boolean } {
+  let code = '';
+  let start = 0;
   let quote = '';
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
@@ -664,11 +674,17 @@ function commentStart(text: string, escapeChar: string): number {
       if (char === quote) quote = '';
     } else if (char === '"' || char === "'") {
       quote = char;
-    } else if (char === '#' && (i === 0 || /[\s;&|()]/.test(text.charAt(i - 1)))) {
-      return i;
+    } else if (char === '<' && text[i + 1] === '#') {
+      code += `${text.slice(start, i)} `;
+      const end = text.indexOf('#>', i + 2);
+      if (end < 0) return { code, inBlock: true };
+      start = end + 2;
+      i = start - 1;
+    } else if (char === '#' && (i === start || /[\s;&|()]/.test(text.charAt(i - 1)))) {
+      return { code: code + text.slice(start, i), inBlock: false };
     }
   }
-  return text.length;
+  return { code: code + text.slice(start), inBlock: false };
 }
 
 function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
@@ -680,21 +696,17 @@ function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
   for (const flow of workflows(snapshot)) {
     // PowerShell のブロックコメントを次の YAML ステップへ持ち越さない。
     let blockIndent: number | undefined;
+    let runIndent: number | undefined;
     for (const [index, line] of flow.content.split('\n').entries()) {
-      let code = line;
       const indent = line.search(/\S/);
       if (indent < 0) continue;
+      if (runIndent !== undefined && indent < runIndent) runIndent = undefined;
       if (blockIndent !== undefined && indent < blockIndent) blockIndent = undefined;
-      if (blockIndent !== undefined || line.startsWith('<#', indent)) {
-        const end = line.indexOf('#>', blockIndent === undefined ? indent + 2 : 0);
-        if (end < 0) {
-          blockIndent ??= indent;
-          continue;
-        }
-        blockIndent = undefined;
-        code = line.slice(end + 2);
+      if (runIndent === undefined && /^\s*(?:-\s+)?run:\s*[|>]/.test(line)) {
+        runIndent = line.indexOf('run:') + 1;
       }
-      const text = scenarioLine(code);
+      const { code: text, inBlock } = scenarioLine(line, blockIndent !== undefined);
+      blockIndent = inBlock ? (runIndent ?? indent + 1) : undefined;
       if (TEST_RUN.test(text)) runs.push(at(flow.path, index + 1));
       if (OBS_LAUNCH.some((pattern) => pattern.test(text)) && !OBS_NOT_LAUNCH.test(text))
         obs.push(at(flow.path, index + 1));

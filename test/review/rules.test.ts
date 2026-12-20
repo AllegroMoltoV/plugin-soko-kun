@@ -277,6 +277,10 @@ describe('ci-scenario-tests', () => {
   it.each([
     '|\n          # obs64.exe',
     '|\n          # ctest',
+    '<# obs64.exe#> cmake --build build',
+    'cmake --build build <# ctest#>',
+    "'<# obs64.exe #> cmake --build build <# ctest #>'",
+    '|\n          Write-Host build <#\n          obs64.exe\n          #> <# ctest #>',
     '|\n          <#\n          obs64.exe\n          ctest\n          #>',
     'cmake --build build # obs64.exe',
     'Write-Host "C:\\" # obs64.exe',
@@ -292,6 +296,9 @@ describe('ci-scenario-tests', () => {
   it.each([
     'obs64.exe --portable',
     'obs64.exe --portable # launch',
+    '<# copy #> obs64.exe --portable <# --version #>',
+    'ctest <# obs64.exe #>',
+    'Write-Host "<#"; obs64.exe --portable',
     'Write-Host "C:\\"; Write-Host " # build"; obs64.exe --portable',
     'ctest # run tests',
     `'echo "#"; obs64.exe --portable'`,
@@ -303,6 +310,7 @@ describe('ci-scenario-tests', () => {
   });
 
   it('複数行のrunで元の行番号と不完全な一覧の扱いを保つ', () => {
+    expect(check('|\n          cmake <# ctest\n          #> obs64.exe')?.evidence[0]?.lines).toBe('6-6');
     expect(check('|\n          <#\n          ctest\n          #> obs64.exe')?.evidence[0]?.lines).toBe('7-7');
     expect(check('|\n          <#\n          obs64.exe\n      - run: ctest')?.evidence[0]?.lines).toBe('7-7');
     expect(check('|\n          # obs64.exe\n          ctest # run tests')?.evidence[0]).toEqual({
