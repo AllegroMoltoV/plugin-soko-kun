@@ -647,22 +647,25 @@ function scenarioLine(line: string): string {
   if (/^\s*(?:-\s+)?(?!run:)[\w.-]+:\s+[^\s'"]/.test(line)) return line.split(/\s#/, 1)[0] ?? '';
   const scalar = /^\s*(?:-\s+)?run:\s+(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(line);
   const text = scalar?.[1]?.replaceAll("''", "'") ?? scalar?.[2]?.replace(/\\(["\\])/g, '$1') ?? line;
-  // PowerShell のパス末尾のバックスラッシュは閉じ引用符をエスケープしない。
-  const lastDoubleQuote = text.lastIndexOf('"');
+  // シェルを特定できないため、PowerShell と Bash のどちらでもコメントの外にある部分だけを使う。
+  return text.slice(0, Math.min(commentStart(text, '`'), commentStart(text, '\\')));
+}
+
+function commentStart(text: string, escapeChar: string): number {
   let quote = '';
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
-    if (quote !== "'" && (char === '`' || (char === '\\' && i + 1 !== lastDoubleQuote))) {
+    if (quote !== "'" && char === escapeChar) {
       i++;
     } else if (quote) {
       if (char === quote) quote = '';
     } else if (char === '"' || char === "'") {
       quote = char;
     } else if (char === '#' && (i === 0 || /[\s;&|()]/.test(text.charAt(i - 1)))) {
-      return text.slice(0, i);
+      return i;
     }
   }
-  return text;
+  return text.length;
 }
 
 function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
