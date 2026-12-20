@@ -291,6 +291,7 @@ describe('ci-scenario-tests', () => {
   it.each([
     'obs64.exe --portable',
     'obs64.exe --portable # launch',
+    'Write-Host "C:\\"; Write-Host " # build"; obs64.exe --portable',
     'ctest # run tests',
     `'echo "#"; obs64.exe --portable'`,
     `echo '#'; ctest`,

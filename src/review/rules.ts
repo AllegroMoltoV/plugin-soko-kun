@@ -647,7 +647,10 @@ function scenarioLine(line: string): string {
   if (/^\s*(?:-\s+)?(?!run:)[\w.-]+:\s+[^\s'"]/.test(line)) return line.split(/\s#/, 1)[0] ?? '';
   const scalar = /^\s*(?:-\s+)?run:\s+(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(line);
   const text = scalar?.[1]?.replaceAll("''", "'") ?? scalar?.[2]?.replace(/\\(["\\])/g, '$1') ?? line;
-  // シェルを特定できないため、PowerShell と Bash のどちらでもコメントの外にある部分だけを使う。
+  // PowerShell のコマンドレットで始まる行ではパス末尾の \ を通常の文字として扱う。
+  if (/^\s*(?:(?:-\s+)?run:\s+)?(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b/i.test(text))
+    return text.slice(0, commentStart(text, '`'));
+  // シェルが不明な行では両方の解釈でコメントの外にある部分だけを使う。
   return text.slice(0, Math.min(commentStart(text, '`'), commentStart(text, '\\')));
 }
 
