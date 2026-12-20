@@ -39,6 +39,7 @@ Before planning, tell the author the following and confirm that it matches their
 - The name has no "OBS", and a new repository name has no `obs-` prefix (`plugin-name`).
 - The license is open source and compatible with the dependencies (`open-source-license`, `license-compatibility`).
 - Paid features, paid services, bundled assets, and support pages are decided (`pricing-declaration`).
+- Read the current listing guide linked from [references/soko-kun.md](references/soko-kun.md). Agree with the author on the plugin's official display name, logo, and a demonstration image, such as an animated GIF showing the plugin in action.
 - External links such as `supportUrl`, and the images in `.soko-kun/`, are in the first listed release. Adding or changing them later holds the next release for an administrator (`diff-external-link`, `diff-binary-added`).
 
 ### 2. Scaffold
@@ -64,7 +65,13 @@ Before planning, tell the author the following and confirm that it matches their
 
 ### 6. Release
 
-- Before each release, the author has seen the result of `submit_plugin` in `check` mode, or chosen to release without it when check mode is unavailable.
+- The listing uses the agreed display name and images. Reuse suitable assets from the README or elsewhere. If an agreed asset is unavailable, discuss alternatives with the author.
+- Before tagging, the listing configuration and image files in the release commit meet the current listing guide.
+- Before each release, run `submit_plugin` in `check` mode and show the author the results.
+- If completing the check requires waiting or retrying later, immediately ask the author to choose between:
+  - Waiting for the check to complete or become available.
+  - Proceeding with the release without the completed check.
+- Explain any known waiting time and the risk of publishing without a completed check. Do not wait, schedule a retry, or proceed without the author's choice.
 - The repository is public, the release is immutable, and every release file has a build provenance attestation from the workflow run for the release tag, verified before the draft is published (`attestation`, `immutable-release`).
 - The release has no `.exe` or `.msi` file (`distribution-format`), and its tag is on a commit of the default branch (`tag-not-on-default-branch`).
 - The default branch accepts changes only through pull requests and cannot be force-pushed or deleted (`repository-protection`).
@@ -72,3 +79,4 @@ Before planning, tell the author the following and confirm that it matches their
 ### 7. List on Plugin Soko-kun
 
 - The plugin is registered and listed, `list_my_plugins` shows no blocker that waits for the author, and the author has seen the review findings and the `notices`.
+- Images sync periodically after a release is listed. Missing images immediately after listing are expected and do not by themselves indicate a bug. Allow time for synchronization, then verify that the public listing shows the agreed display name and images. Report any remaining discrepancy to the author.
