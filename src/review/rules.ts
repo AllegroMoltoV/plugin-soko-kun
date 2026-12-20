@@ -611,7 +611,7 @@ const OBS_LAUNCH: RegExp[] = [
   /(?:^|[\s;&|("'/])obs\s+--[a-z]/i,
   /(?:^|[\s;&|("'/])obs\s+-[mp]\b/,
 ];
-// 同じ行にあれば起動とみなさない語。ファイルの操作、署名や情報の確認、版と使い方の表示。
+// 同じコマンドにあれば起動とみなさない語。ファイルの操作、署名や情報の確認、版と使い方の表示。
 const OBS_NOT_LAUNCH =
   /\b(?:copy|cp|mv|move|xcopy|robocopy|copy-item|move-item|remove-item|rm|test-path|get-item|ls|dir|codesign|spctl|plutil|defaults|ditto)\b|--version\b|--help\b/i;
 const LOCAL_INCLUDE = /^\s*#\s*include\s*"([^"]+)"/gm;
@@ -641,20 +641,157 @@ export function localIncludes(path: string, content: string, paths: string[]): s
   return result;
 }
 
+type RunLine = { text: string; origins: { offset: number; line: number }[] };
+type RunStep = { shell?: string; lines: RunLine[] };
+
+function scalarValue(value: string): string {
+  const quoted = /^(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(value);
+  return quoted?.[1]?.replaceAll("''", "'") ?? quoted?.[2]?.replace(/\\(["\\])/g, '$1') ?? value;
+}
+
+// YAML 1.2.2 §8.1.3。空行や深い字下げを挟まず、通常の行が連続する箇所だけを空白でつなぐ。
+// 末尾の改行数はコマンドの判定に影響しない。
+function runBody(rows: string[], start: number, keyIndent: number, header: string) {
+  const lines: RunLine[] = [];
+  const width = header.match(/[1-9]/)?.[0];
+  let base = width ? keyIndent + Number(width) : undefined;
+  let previousNormal = false;
+  let i = start;
+  for (; i < rows.length; i++) {
+    const row = rows[i] ?? '';
+    const indent = row.search(/\S/);
+    if (indent < 0) {
+      previousNormal = false;
+      continue;
+    }
+    if (indent <= keyIndent) break;
+    base ??= indent;
+    const normal = indent === base;
+    const previous = lines.at(-1);
+    if (header.startsWith('>') && previous && previousNormal && normal) {
+      previous.origins.push({ offset: previous.text.length + 1, line: i + 1 });
+      previous.text += ` ${row.slice(indent)}`;
+    } else {
+      lines.push({ text: row.slice(indent), origins: [{ offset: 0, line: i + 1 }] });
+    }
+    previousNormal = normal;
+  }
+  return { lines, next: i };
+}
+
+// shell は run の後にも書けるため、ステップを読み終えてからコマンドを解釈する。
+function* runSteps(content: string): Generator<RunStep> {
+  const rows = content.split(/\r?\n/);
+  let step: RunStep = { lines: [] };
+  let keyIndent = -1;
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i] ?? '';
+    if (/^\s*(?:#|$)/.test(row)) continue;
+    const item = /^(\s*)-\s+/.exec(row);
+    const indent = row.search(/\S/);
+    if (indent < keyIndent || (item && indent === keyIndent)) {
+      if (step.lines.length) yield step;
+      step = { lines: [] };
+      keyIndent = -1;
+    }
+    if (item && keyIndent < 0) keyIndent = item[0].length;
+    const key = item ? item[0].length : indent;
+    const field = /^(run|shell):\s+(.*)$/.exec(row.slice(key));
+    if (!field || (keyIndent >= 0 && key !== keyIndent)) continue;
+    keyIndent = key;
+    const value = field[2] ?? '';
+    if (field[1] === 'shell') {
+      step.shell = scalarValue(value).split(/\s+#/, 1)[0]?.trim().toLowerCase() ?? '';
+    } else if (/^[|>]/.test(value)) {
+      const body = runBody(rows, i + 1, key, value.split(/\s/, 1)[0] ?? '');
+      step.lines = body.lines;
+      i = body.next - 1;
+    } else {
+      step.lines = [{ text: scalarValue(value), origins: [{ offset: 0, line: i + 1 }] }];
+    }
+  }
+  if (step.lines.length) yield step;
+}
+
+function isPowerShell(shell: string | undefined, text: string): boolean {
+  if (shell === 'pwsh' || shell === 'powershell') return true;
+  if (shell === 'bash') return false;
+  return text.includes('<#') || /^\s*(?:\$[\w:]+\s*=|(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b)/i.test(text);
+}
+
+// ブロックコメントを同じ長さの空白で置き換え、元の行を引くための位置を保つ。
+function scanCommand(text: string, powershell: boolean, inBlock: boolean) {
+  const escapeChar = powershell ? '`' : '\\';
+  const commands: { code: string; offset: number }[] = [];
+  let offset = 0;
+  let start = 0;
+  let code = '';
+  let quote = '';
+  let i = 0;
+  for (; i < text.length; i++) {
+    const char = text[i];
+    if (inBlock || (powershell && !quote && text.startsWith('<#', i))) {
+      const end = text.indexOf('#>', inBlock ? i : i + 2);
+      inBlock = end < 0;
+      if (inBlock) break;
+      code += text.slice(start, i) + ' '.repeat(end + 2 - i);
+      start = end + 2;
+      i = start - 1;
+    } else if (quote !== "'" && char === escapeChar) {
+      i++;
+    } else if (quote) {
+      if (char === quote) {
+        quote = '';
+        if (powershell && text[i + 1] === '#') {
+          i++;
+          break;
+        }
+      }
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '#' && (i === start || /[\s;&|()]/.test(text.charAt(i - 1)))) {
+      break;
+    } else if (char === ';' || char === '|' || char === '&') {
+      // 2>&1、<&0、&>file、>|file のリダイレクトはコマンドを分けない。
+      if (char === '&' && (text[i - 1] === '>' || text[i - 1] === '<' || text[i + 1] === '>')) continue;
+      if (char === '|' && text[i - 1] === '>') continue;
+      commands.push({ code: code + text.slice(start, i), offset });
+      code = '';
+      start = i + 1;
+      offset = start;
+    }
+  }
+  commands.push({ code: code + text.slice(start, i), offset });
+  return { commands, inBlock };
+}
+
 function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
   const id = 'ci-scenario-tests';
-  const flowHits = (pattern: RegExp) =>
-    workflows(snapshot).flatMap((flow) => matchingLines(flow.content, pattern).map(({ line }) => at(flow.path, line)));
   const candidates = new Set(testSources(snapshot.paths));
   const sources = snapshot.files.filter((entry) => candidates.has(entry.path));
-  const runs = flowHits(TEST_RUN);
-  const obs = workflows(snapshot).flatMap((flow) =>
-    flow.content
-      .split('\n')
-      .map((text, index) => ({ text, line: index + 1 }))
-      .filter(({ text }) => OBS_LAUNCH.some((pattern) => pattern.test(text)) && !OBS_NOT_LAUNCH.test(text))
-      .map(({ line }) => at(flow.path, line)),
-  );
+  const runs: Evidence[] = [];
+  const obs: Evidence[] = [];
+  for (const flow of workflows(snapshot)) {
+    for (const step of runSteps(flow.content)) {
+      let inBlock = false;
+      for (const { text, origins } of step.lines) {
+        const scanned = scanCommand(text, inBlock || isPowerShell(step.shell, text), inBlock);
+        inBlock = scanned.inBlock;
+        let origin = 0;
+        for (const { code, offset } of scanned.commands) {
+          const test = TEST_RUN.exec(code);
+          const launch = !OBS_NOT_LAUNCH.test(code) && OBS_LAUNCH.map((pattern) => pattern.exec(code)).find(Boolean);
+          if (!test && !launch) continue;
+          // Linux の obs の正規表現には直前の区切り文字も含まれる。
+          const position =
+            offset + (launch ? launch.index + (/^[\s("'/]obs\s/i.test(launch[0]) ? 1 : 0) : (test?.index ?? 0));
+          while (position >= (origins[origin + 1]?.offset ?? Infinity)) origin++;
+          const line = origins[origin]?.line;
+          if (line !== undefined) (launch ? obs : runs).push(at(flow.path, line));
+        }
+      }
+    }
+  }
   const init = sources.flatMap((entry) =>
     matchingLines(entry.content, LIBOBS_INIT).map(({ line }) => at(entry.path, line)),
   );
@@ -681,8 +818,8 @@ function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
     id,
     'not_met',
     runs.length === 0
-      ? 'Checked by rules: no workflow line runs tests.'
-      : `Checked by rules: a workflow runs tests, but the test sources read (${read}) do not start libobs or load a module, and no workflow starts the OBS Studio executable.`,
+      ? 'Checked by rules: We could not identify an OBS Studio launch or a recognized test command in the workflows we inspected. We do not check called scripts for OBS startup.'
+      : `Checked by rules: We found a test-related workflow line but could not confirm an OBS Studio launch in the workflows or a libobs initialization or module load in the test sources we inspected (${read}). We do not check called scripts for OBS startup.`,
     runs.slice(0, 2),
   );
 }

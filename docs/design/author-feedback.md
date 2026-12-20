@@ -124,9 +124,9 @@ sequenceDiagram
                 "severity": "warning",
                 "judgedBy": "rule",
                 "title": "Tests exercise the plugin in real use scenarios",
-                "fix": "Add a CI job that loads the built plugin, through libobs without a window or by starting OBS Studio, and checks that a plugin feature produces the expected result.",
+                "fix": "If your CI already starts OBS from a script, this check may miss it. Otherwise, test the built plugin by starting OBS Studio with it installed or loading the module in a headless libobs test. Check the output of a plugin feature.",
                 "references": ["https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md#ci-scenario-tests"],
-                "untrusted": { "explanation": "Checked by rules: no workflow line runs tests.", "evidence": [] }
+                "untrusted": { "explanation": "Checked by rules: We could not identify an OBS Studio launch or a recognized test command in the workflows we inspected. We do not check called scripts for OBS startup.", "evidence": [] }
               },
               {
                 "id": "crash-report-privacy",

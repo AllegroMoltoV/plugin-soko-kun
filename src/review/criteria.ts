@@ -106,7 +106,7 @@ export const CRITERIA: Criterion[] = [
     title: 'Tests exercise the plugin in real use scenarios',
     // 依頼者の決定 (2026-11-15): libobs を画面なしで初期化してプラグインを読み込むテストも満たす。LLM の判定が回によって
     // 分かれたため、同じ日にルールの判定に移した。
-    fix: 'Add a CI job that loads the built plugin: either start OBS Studio with the plugin installed, writing the line that starts OBS in the workflow file itself (starts inside scripts the workflow calls are not read), or run a test that starts libobs without a window and loads the plugin module. Checking the result of a plugin feature in that job is recommended.',
+    fix: 'If your CI already starts OBS from a script, this check may miss it. Otherwise, test the built plugin by starting OBS Studio with it installed or loading the module in a headless libobs test. Check the output of a plugin feature.',
   },
   {
     id: 'no-security-bypass',
