@@ -261,6 +261,71 @@ describe('README を読めなかったとき', () => {
 });
 
 describe('ci-scenario-tests', () => {
+  const path = '.github/workflows/windows.yml';
+  const check = (run: string, truncated = false) =>
+    judgeByRules(
+      snapshot(
+        {
+          [path]: ['jobs:', '  build:', '    steps:', `      - run: ${run}`].join('\n'),
+          'tests/main.cpp': 'obs_startup("en-US", nullptr, nullptr);',
+        },
+        [],
+        truncated,
+      ),
+    ).find((entry) => entry.id === 'ci-scenario-tests');
+
+  it.each([
+    '|\n          # obs64.exe',
+    '|\n          # ctest',
+    '<# obs64.exe#> cmake --build build',
+    'cmake --build build <# ctest#>',
+    "'<# obs64.exe #> cmake --build build <# ctest #>'",
+    '|\n          Write-Host build <#\n          obs64.exe\n          #> <# ctest #>',
+    '|\n          <#\n          obs64.exe\n          ctest\n          #>',
+    'cmake --build build # obs64.exe',
+    '$root = "C:\\" # obs64.exe',
+    'echo done\n      - name: obs64.exe # --version\n        run: cmake --build build',
+    '|\n          Write-Host "build"# obs64.exe',
+    'Write-Host "C:\\" # obs64.exe',
+    'Write-Host "C:\\" # "obs64.exe"',
+    'cmake --build build\n      # ctest',
+    "cmake --build build\n      - name: Don't publish # obs64.exe\n        run: echo done",
+    "'cmake --build build # obs64.exe'",
+    '"cmake --build build # ctest"',
+  ])('コメントを根拠に含めない: %s', (run) => {
+    expect(check(run)).toMatchObject({ result: 'not_met', evidence: [] });
+  });
+
+  it.each([
+    'obs64.exe --portable',
+    'obs64.exe --portable # launch',
+    '$root = "C:\\"; obs64.exe --portable # --version',
+    'echo "a\\" # b"; obs --portable',
+    '<# copy #> obs64.exe --portable <# --version #>',
+    'ctest <# obs64.exe #>',
+    'Write-Host "<#"; obs64.exe --portable',
+    'Write-Host "C:\\"; Write-Host " # build"; obs64.exe --portable',
+    'ctest # run tests',
+    `'echo "#"; obs64.exe --portable'`,
+    `echo '#'; ctest`,
+  ])('実行行の位置を保つ: %s', (run) => {
+    const finding = check(run);
+    expect(finding?.result).toBe('met');
+    expect(finding?.evidence[0]).toEqual({ file: path, lines: '4-4' });
+  });
+
+  it('複数行のrunで元の行番号と不完全な一覧の扱いを保つ', () => {
+    expect(check('|\n          echo "a\\" # b"; obs --portable')?.evidence[0]?.lines).toBe('5-5');
+    expect(check('|\n          cmake <# ctest\n          #> obs64.exe')?.evidence[0]?.lines).toBe('6-6');
+    expect(check('|\n          <#\n          ctest\n          #> obs64.exe')?.evidence[0]?.lines).toBe('7-7');
+    expect(check('|\n          <#\n          obs64.exe\n      - run: ctest')?.evidence[0]?.lines).toBe('7-7');
+    expect(check('|\n          # obs64.exe\n          ctest # run tests')?.evidence[0]).toEqual({
+      file: path,
+      lines: '6-6',
+    });
+    expect(check('cmake --build build # obs64.exe', true)?.result).toBe('unclear');
+  });
+
   const workflow = [
     'jobs:',
     '  test:',

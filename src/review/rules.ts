@@ -641,20 +641,80 @@ export function localIncludes(path: string, content: string, paths: string[]): s
   return result;
 }
 
+// run の値全体を囲む YAML の引用符を外してから、シェルの引用符内にある # を保護する。
+function scenarioLine(line: string, inBlock: boolean): { code: string; inBlock: boolean } {
+  if (inBlock) {
+    const end = line.indexOf('#>');
+    if (end < 0) return { code: '', inBlock: true };
+    return scanCommand(line.slice(end + 2), '`');
+  }
+  const scalar = /^\s*(?:-\s+)?run:\s+(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(line);
+  const text = scalar?.[1]?.replaceAll("''", "'") ?? scalar?.[2]?.replace(/\\(["\\])/g, '$1') ?? line;
+  // PowerShell の変数代入やコマンドレットではパス末尾の \ を通常の文字として扱う。
+  const powershell =
+    text.includes('<#') ||
+    /^\s*(?:(?:-\s+)?run:\s+)?(?:\$[\w:]+\s*=|(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b)/i.test(text);
+  return scanCommand(text, powershell ? '`' : '\\');
+}
+
+function scanCommand(text: string, escapeChar: string): { code: string; inBlock: boolean } {
+  let code = '';
+  let start = 0;
+  let quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quote !== "'" && char === escapeChar) {
+      i++;
+    } else if (quote) {
+      if (char === quote) {
+        quote = '';
+        if (escapeChar === '`' && text[i + 1] === '#') return { code: code + text.slice(start, i + 1), inBlock: false };
+      }
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '<' && text[i + 1] === '#') {
+      code += `${text.slice(start, i)} `;
+      const end = text.indexOf('#>', i + 2);
+      if (end < 0) return { code, inBlock: true };
+      start = end + 2;
+      i = start - 1;
+    } else if (char === '#' && (i === start || /[\s;&|()]/.test(text.charAt(i - 1)))) {
+      return { code: code + text.slice(start, i), inBlock: false };
+    }
+  }
+  return { code: code + text.slice(start), inBlock: false };
+}
+
 function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
   const id = 'ci-scenario-tests';
-  const flowHits = (pattern: RegExp) =>
-    workflows(snapshot).flatMap((flow) => matchingLines(flow.content, pattern).map(({ line }) => at(flow.path, line)));
   const candidates = new Set(testSources(snapshot.paths));
   const sources = snapshot.files.filter((entry) => candidates.has(entry.path));
-  const runs = flowHits(TEST_RUN);
-  const obs = workflows(snapshot).flatMap((flow) =>
-    flow.content
-      .split('\n')
-      .map((text, index) => ({ text, line: index + 1 }))
-      .filter(({ text }) => OBS_LAUNCH.some((pattern) => pattern.test(text)) && !OBS_NOT_LAUNCH.test(text))
-      .map(({ line }) => at(flow.path, line)),
-  );
+  const runs: Evidence[] = [];
+  const obs: Evidence[] = [];
+  for (const flow of workflows(snapshot)) {
+    // PowerShell のブロックコメントを次の YAML ステップへ持ち越さない。
+    let inBlock = false;
+    let runIndent: number | undefined;
+    for (const [index, line] of flow.content.split('\n').entries()) {
+      const indent = line.search(/\S/);
+      if (indent < 0) continue;
+      if (runIndent !== undefined && indent < runIndent) runIndent = undefined;
+      if (runIndent === undefined) {
+        inBlock = false;
+        if (!/^\s*(?:-\s+)?run:\s/.test(line)) continue;
+        if (/^\s*(?:-\s+)?run:\s*[|>]/.test(line)) {
+          runIndent = line.indexOf('run:') + 1;
+          continue;
+        }
+      }
+      const command = scenarioLine(line, inBlock);
+      inBlock = command.inBlock;
+      const text = command.code;
+      if (TEST_RUN.test(text)) runs.push(at(flow.path, index + 1));
+      if (OBS_LAUNCH.some((pattern) => pattern.test(text)) && !OBS_NOT_LAUNCH.test(text))
+        obs.push(at(flow.path, index + 1));
+    }
+  }
   const init = sources.flatMap((entry) =>
     matchingLines(entry.content, LIBOBS_INIT).map(({ line }) => at(entry.path, line)),
   );
@@ -681,8 +741,8 @@ function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
     id,
     'not_met',
     runs.length === 0
-      ? 'Checked by rules: no workflow line runs tests.'
-      : `Checked by rules: a workflow runs tests, but the test sources read (${read}) do not start libobs or load a module, and no workflow starts the OBS Studio executable.`,
+      ? 'Checked by rules: We could not identify an OBS Studio launch or a recognized test command in the workflows we inspected. We do not check called scripts for OBS startup.'
+      : `Checked by rules: We found a test-related workflow line but could not confirm an OBS Studio launch in the workflows or a libobs initialization or module load in the test sources we inspected (${read}). We do not check called scripts for OBS startup.`,
     runs.slice(0, 2),
   );
 }
