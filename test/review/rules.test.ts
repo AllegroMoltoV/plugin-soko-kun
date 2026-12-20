@@ -278,6 +278,7 @@ describe('ci-scenario-tests', () => {
     '|\n          # obs64.exe',
     '|\n          # ctest',
     'cmake --build build # obs64.exe',
+    'Write-Host "C:\\" # obs64.exe',
     'cmake --build build\n      # ctest',
     "cmake --build build\n      - name: Don't publish # obs64.exe\n        run: echo done",
     "'cmake --build build # obs64.exe'",

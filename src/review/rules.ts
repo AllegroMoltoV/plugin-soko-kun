@@ -647,10 +647,12 @@ function scenarioLine(line: string): string {
   if (/^\s*(?:-\s+)?(?!run:)[\w.-]+:\s+[^\s'"]/.test(line)) return line.split(/\s#/, 1)[0] ?? '';
   const scalar = /^\s*(?:-\s+)?run:\s+(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(line);
   const text = scalar?.[1]?.replaceAll("''", "'") ?? scalar?.[2]?.replace(/\\(["\\])/g, '$1') ?? line;
+  // PowerShell のパス末尾のバックスラッシュは閉じ引用符をエスケープしない。
+  const lastDoubleQuote = text.lastIndexOf('"');
   let quote = '';
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
-    if (quote !== "'" && (char === '\\' || char === '`')) {
+    if (quote !== "'" && (char === '`' || (char === '\\' && i + 1 !== lastDoubleQuote))) {
       i++;
     } else if (quote) {
       if (char === quote) quote = '';
