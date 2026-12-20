@@ -752,6 +752,9 @@ function scanCommand(text: string, powershell: boolean, inBlock: boolean) {
     } else if (char === '#' && (i === start || /[\s;&|()]/.test(text.charAt(i - 1)))) {
       break;
     } else if (char === ';' || char === '|' || char === '&') {
+      // 2>&1、<&0、&>file、>|file のリダイレクトはコマンドを分けない。
+      if (char === '&' && (text[i - 1] === '>' || text[i - 1] === '<' || text[i + 1] === '>')) continue;
+      if (char === '|' && text[i - 1] === '>') continue;
       commands.push({ code: code + text.slice(start, i), offset });
       code = '';
       start = i + 1;

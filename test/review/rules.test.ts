@@ -345,6 +345,8 @@ describe('ci-scenario-tests', () => {
     '|\n          Write-Host build <#\n          obs64.exe\n          #> <# ctest #>',
     '|\n          <#\n          obs64.exe\n          ctest\n          #>',
     'cmake --build build # obs64.exe',
+    'obs64.exe 2>&1 --version',
+    'obs64.exe &>log --help',
     '$root = "C:\\" # obs64.exe',
     'echo done\n      - name: obs64.exe # --version\n        run: cmake --build build',
     '|\n          Write-Host "build"# obs64.exe',
