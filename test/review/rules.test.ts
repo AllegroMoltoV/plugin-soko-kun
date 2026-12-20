@@ -262,6 +262,68 @@ describe('README を読めなかったとき', () => {
 
 describe('ci-scenario-tests', () => {
   const path = '.github/workflows/windows.yml';
+  const step = (body: string, libobs = false) => {
+    const files: Record<string, string> = {
+      [path]: ['name: test', 'on: push', 'jobs:', '  build:', '    runs-on: windows-2022', '    steps:', body].join(
+        '\n',
+      ),
+    };
+    if (libobs) files['tests/main.cpp'] = 'obs_startup("en-US", nullptr, nullptr);';
+    return judgeByRules(snapshot(files)).find((f) => f.id === 'ci-scenario-tests');
+  };
+  const folded = (style: string, lines: string[], libobs = false) =>
+    step(`      - shell: bash\n        run: ${style}\n          ${lines.join('\n          ')}`, libobs);
+
+  it.each(['>', '>-', '|', '|-'])('改行形式 %s に応じてコメントの終端を決める', (style) => {
+    const finding = folded(style, ['cmake --build build # skip', 'obs64.exe']);
+    if (style.startsWith('>')) expect(finding).toMatchObject({ result: 'not_met', evidence: [] });
+    else expect(finding).toMatchObject({ result: 'met', evidence: [{ file: path, lines: '10-10' }] });
+  });
+
+  it.each([
+    ['cmake --version &&', 'obs64.exe --portable'],
+    ['echo ok &&', 'obs --portable'],
+    ['echo ok # skip', '', 'obs64.exe'],
+    ['echo ok # skip', '  obs64.exe'],
+  ])('折り畳み後も起動名の元行を返す: %s', (...lines) => {
+    const n = 8 + lines.length;
+    expect(folded('>-', lines)?.evidence[0]?.lines).toBe(`${n}-${n}`);
+  });
+
+  const cmake = 'cmake -S . -B "C:\\build\\"';
+  it.each([
+    ['pwsh', `${cmake} # obs64.exe`, false],
+    ['pwsh', 'cmake -S . -B "C:\\build" # obs64.exe', false],
+    ['pwsh', `${cmake}; obs64.exe --portable # --version`, true],
+    ['bash', 'echo "a\\" # b"; obs --portable', true],
+  ] as const)('指定されたシェルで引用符を解釈する: %s %s', (shell, command, met) => {
+    for (const [body, line] of [
+      [`      - shell: ${shell}\n        run: ${command}`, 8],
+      [`      - run: |\n          ${command}\n        shell: ${shell}`, 8],
+    ] as const) {
+      expect(step(body)).toMatchObject(
+        met
+          ? { result: 'met', evidence: [{ file: path, lines: `${line}-${line}` }] }
+          : { result: 'not_met', evidence: [] },
+      );
+    }
+  });
+  it('コメント内のctestをlibobsの試験実行に数えない', () => {
+    expect(folded('>', ['echo ok # skip', 'ctest'], true)?.result).toBe('not_met');
+    expect(step(`      - shell: powershell\n        run: ${cmake} # ctest`, true)?.result).toBe('not_met');
+    expect(folded('>', ['echo ok &&', 'ctest'], true)?.evidence[0]?.lines).toBe('10-10');
+  });
+
+  it('前のステップのシェル指定を引き継がない', () => {
+    const body = [
+      '      - name: Configure',
+      `        run: ${cmake} # obs64.exe`,
+      '        shell: pwsh',
+      '      - run: echo "a\\" # b"; obs --portable',
+    ].join('\n');
+    expect(step(body)?.evidence).toEqual([{ file: path, lines: '10-10' }]);
+  });
+
   const check = (run: string, truncated = false) =>
     judgeByRules(
       snapshot(
