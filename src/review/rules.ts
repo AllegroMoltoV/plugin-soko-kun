@@ -654,12 +654,9 @@ function scenarioLine(line: string, inBlock: boolean): { code: string; inBlock: 
   const scalar = /^\s*(?:-\s+)?run:\s+(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(line);
   const text = scalar?.[1]?.replaceAll("''", "'") ?? scalar?.[2]?.replace(/\\(["\\])/g, '$1') ?? line;
   // PowerShell のコマンドレットで始まる行ではパス末尾の \ を通常の文字として扱う。
-  const powershell = scanCommand(text, '`');
-  if (text.includes('<#') || /^\s*(?:(?:-\s+)?run:\s+)?(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b/i.test(text))
-    return powershell;
-  // シェルが不明な行では両方の解釈でコメントの外にある部分だけを使う。
-  const bash = scanCommand(text, '\\');
-  return powershell.code.length < bash.code.length ? powershell : bash;
+  const powershell =
+    text.includes('<#') || /^\s*(?:(?:-\s+)?run:\s+)?(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b/i.test(text);
+  return scanCommand(text, powershell ? '`' : '\\');
 }
 
 function scanCommand(text: string, escapeChar: string): { code: string; inBlock: boolean } {
@@ -671,7 +668,10 @@ function scanCommand(text: string, escapeChar: string): { code: string; inBlock:
     if (quote !== "'" && char === escapeChar) {
       i++;
     } else if (quote) {
-      if (char === quote) quote = '';
+      if (char === quote) {
+        quote = '';
+        if (escapeChar === '`' && text[i + 1] === '#') return { code: code + text.slice(start, i + 1), inBlock: false };
+      }
     } else if (char === '"' || char === "'") {
       quote = char;
     } else if (char === '<' && text[i + 1] === '#') {
