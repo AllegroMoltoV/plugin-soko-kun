@@ -1,14 +1,41 @@
 // list_my_plugins の危険側の境界: 管理者でない人に、確認待ちの版や理由やレビューの指摘を返さない。
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { listMyPlugins, nextCheck, resumeOf, versionState } from '../../src/domain/author';
+import { listMyPlugins, nextCheck, resumeOf, reviewView, versionState } from '../../src/domain/author';
 import { BLOCKER_WAITS_FOR, type BlockerCode, MAX_SCAN_ATTEMPTS } from '../../src/domain/status';
 import { submitPlugin } from '../../src/domain/submit';
+import { judgeByRules } from '../../src/review/rules';
 import { markListable } from '../fixtures/checks';
 import { githubHandlers, OWNER, REPO, USER_TOKEN } from '../fixtures/github';
 import { network } from '../setup';
 
 const url = `https://github.com/${OWNER}/${REPO}`;
+
+it.each([
+  ['cmake --build build', 'could not identify'],
+  ['./tests/portable.ps1', 'could not identify'],
+  [`python tests/installed.py \${{ matrix.game }}`, 'could not identify'],
+  ['./tests/portable.ps1\n      - run: ctest', 'test-related'],
+])('作者に静的検査の範囲と試験方法を伝える: %s', (command, reason) => {
+  const path = '.github/workflows/windows.yml';
+  const content = `jobs:\n  build:\n    steps:\n      - run: ${command}`;
+  const findings = judgeByRules({
+    paths: [path],
+    files: [{ path, content }],
+    truncated: false,
+    unreadFiles: [],
+    readmePath: null,
+  }).filter((f) => f.id === 'ci-scenario-tests');
+  const view = reviewView({ findings, unreadFiles: [] });
+  expect(view.summary).toMatchObject({ notMet: 1, serious: 0 });
+  expect(view.findings[0]).toMatchObject({
+    result: 'not_met',
+    severity: 'warning',
+    fix: expect.stringMatching(/may miss.*OBS Studio.*libobs/),
+    untrusted: { explanation: expect.stringContaining(reason) },
+  });
+  expect(view.findings[0]?.untrusted.explanation).toContain('do not check called scripts');
+});
 
 async function register(): Promise<void> {
   network.use(...githubHandlers());

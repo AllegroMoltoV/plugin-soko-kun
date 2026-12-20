@@ -641,20 +641,40 @@ export function localIncludes(path: string, content: string, paths: string[]): s
   return result;
 }
 
+// run の値全体を囲む YAML の引用符を外してから、シェルの引用符内にある # を保護する。
+function scenarioLine(line: string): string {
+  const scalar = /^\s*(?:-\s+)?run:\s+(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(line);
+  const text = scalar?.[1]?.replaceAll("''", "'") ?? scalar?.[2]?.replace(/\\(["\\])/g, '$1') ?? line;
+  let quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quote !== "'" && (char === '\\' || char === '`')) {
+      i++;
+    } else if (quote) {
+      if (char === quote) quote = '';
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '#' && (i === 0 || /[\s;&|()]/.test(text.charAt(i - 1)))) {
+      return text.slice(0, i);
+    }
+  }
+  return text;
+}
+
 function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
   const id = 'ci-scenario-tests';
-  const flowHits = (pattern: RegExp) =>
-    workflows(snapshot).flatMap((flow) => matchingLines(flow.content, pattern).map(({ line }) => at(flow.path, line)));
   const candidates = new Set(testSources(snapshot.paths));
   const sources = snapshot.files.filter((entry) => candidates.has(entry.path));
-  const runs = flowHits(TEST_RUN);
-  const obs = workflows(snapshot).flatMap((flow) =>
-    flow.content
-      .split('\n')
-      .map((text, index) => ({ text, line: index + 1 }))
-      .filter(({ text }) => OBS_LAUNCH.some((pattern) => pattern.test(text)) && !OBS_NOT_LAUNCH.test(text))
-      .map(({ line }) => at(flow.path, line)),
-  );
+  const runs: Evidence[] = [];
+  const obs: Evidence[] = [];
+  for (const flow of workflows(snapshot)) {
+    for (const [index, line] of flow.content.split('\n').entries()) {
+      const text = scenarioLine(line);
+      if (TEST_RUN.test(text)) runs.push(at(flow.path, index + 1));
+      if (OBS_LAUNCH.some((pattern) => pattern.test(text)) && !OBS_NOT_LAUNCH.test(text))
+        obs.push(at(flow.path, index + 1));
+    }
+  }
   const init = sources.flatMap((entry) =>
     matchingLines(entry.content, LIBOBS_INIT).map(({ line }) => at(entry.path, line)),
   );
@@ -681,8 +701,8 @@ function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
     id,
     'not_met',
     runs.length === 0
-      ? 'Checked by rules: no workflow line runs tests.'
-      : `Checked by rules: a workflow runs tests, but the test sources read (${read}) do not start libobs or load a module, and no workflow starts the OBS Studio executable.`,
+      ? 'Checked by rules: We could not identify an OBS Studio launch or a recognized test command in the workflows we inspected. We do not check called scripts for OBS startup.'
+      : `Checked by rules: We found a test-related workflow line but could not confirm an OBS Studio launch in the workflows or a libobs initialization or module load in the test sources we inspected (${read}). We do not check called scripts for OBS startup.`,
     runs.slice(0, 2),
   );
 }
