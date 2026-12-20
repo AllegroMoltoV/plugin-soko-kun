@@ -277,6 +277,7 @@ describe('ci-scenario-tests', () => {
   it.each([
     '|\n          # obs64.exe',
     '|\n          # ctest',
+    '|\n          <#\n          obs64.exe\n          ctest\n          #>',
     'cmake --build build # obs64.exe',
     'Write-Host "C:\\" # obs64.exe',
     'Write-Host "C:\\" # "obs64.exe"',
@@ -302,6 +303,8 @@ describe('ci-scenario-tests', () => {
   });
 
   it('複数行のrunで元の行番号と不完全な一覧の扱いを保つ', () => {
+    expect(check('|\n          <#\n          ctest\n          #> obs64.exe')?.evidence[0]?.lines).toBe('7-7');
+    expect(check('|\n          <#\n          obs64.exe\n      - run: ctest')?.evidence[0]?.lines).toBe('7-7');
     expect(check('|\n          # obs64.exe\n          ctest # run tests')?.evidence[0]).toEqual({
       file: path,
       lines: '6-6',

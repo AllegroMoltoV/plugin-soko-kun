@@ -678,8 +678,23 @@ function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
   const runs: Evidence[] = [];
   const obs: Evidence[] = [];
   for (const flow of workflows(snapshot)) {
+    // PowerShell のブロックコメントを次の YAML ステップへ持ち越さない。
+    let blockIndent: number | undefined;
     for (const [index, line] of flow.content.split('\n').entries()) {
-      const text = scenarioLine(line);
+      let code = line;
+      const indent = line.search(/\S/);
+      if (indent < 0) continue;
+      if (blockIndent !== undefined && indent < blockIndent) blockIndent = undefined;
+      if (blockIndent !== undefined || line.startsWith('<#', indent)) {
+        const end = line.indexOf('#>', blockIndent === undefined ? indent + 2 : 0);
+        if (end < 0) {
+          blockIndent ??= indent;
+          continue;
+        }
+        blockIndent = undefined;
+        code = line.slice(end + 2);
+      }
+      const text = scenarioLine(code);
       if (TEST_RUN.test(text)) runs.push(at(flow.path, index + 1));
       if (OBS_LAUNCH.some((pattern) => pattern.test(text)) && !OBS_NOT_LAUNCH.test(text))
         obs.push(at(flow.path, index + 1));
