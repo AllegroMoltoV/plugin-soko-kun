@@ -648,14 +648,12 @@ function scenarioLine(line: string, inBlock: boolean): { code: string; inBlock: 
     if (end < 0) return { code: '', inBlock: true };
     return scanCommand(line.slice(end + 2), '`');
   }
-  // YAML の引用されていない値では Don't のような語中の引用符も通常の文字になる。
-  if (/^\s*(?:-\s+)?(?!run:)[\w.-]+:\s+[^\s'"]/.test(line))
-    return { code: line.split(/\s#/, 1)[0] ?? '', inBlock: false };
   const scalar = /^\s*(?:-\s+)?run:\s+(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(line);
   const text = scalar?.[1]?.replaceAll("''", "'") ?? scalar?.[2]?.replace(/\\(["\\])/g, '$1') ?? line;
-  // PowerShell のコマンドレットで始まる行ではパス末尾の \ を通常の文字として扱う。
+  // PowerShell の変数代入やコマンドレットではパス末尾の \ を通常の文字として扱う。
   const powershell =
-    text.includes('<#') || /^\s*(?:(?:-\s+)?run:\s+)?(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b/i.test(text);
+    text.includes('<#') ||
+    /^\s*(?:(?:-\s+)?run:\s+)?(?:\$[\w:]+\s*=|(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b)/i.test(text);
   return scanCommand(text, powershell ? '`' : '\\');
 }
 
@@ -695,18 +693,23 @@ function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
   const obs: Evidence[] = [];
   for (const flow of workflows(snapshot)) {
     // PowerShell のブロックコメントを次の YAML ステップへ持ち越さない。
-    let blockIndent: number | undefined;
+    let inBlock = false;
     let runIndent: number | undefined;
     for (const [index, line] of flow.content.split('\n').entries()) {
       const indent = line.search(/\S/);
       if (indent < 0) continue;
       if (runIndent !== undefined && indent < runIndent) runIndent = undefined;
-      if (blockIndent !== undefined && indent < blockIndent) blockIndent = undefined;
-      if (runIndent === undefined && /^\s*(?:-\s+)?run:\s*[|>]/.test(line)) {
-        runIndent = line.indexOf('run:') + 1;
+      if (runIndent === undefined) {
+        inBlock = false;
+        if (!/^\s*(?:-\s+)?run:\s/.test(line)) continue;
+        if (/^\s*(?:-\s+)?run:\s*[|>]/.test(line)) {
+          runIndent = line.indexOf('run:') + 1;
+          continue;
+        }
       }
-      const { code: text, inBlock } = scenarioLine(line, blockIndent !== undefined);
-      blockIndent = inBlock ? (runIndent ?? indent + 1) : undefined;
+      const command = scenarioLine(line, inBlock);
+      inBlock = command.inBlock;
+      const text = command.code;
       if (TEST_RUN.test(text)) runs.push(at(flow.path, index + 1));
       if (OBS_LAUNCH.some((pattern) => pattern.test(text)) && !OBS_NOT_LAUNCH.test(text))
         obs.push(at(flow.path, index + 1));

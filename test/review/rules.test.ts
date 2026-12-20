@@ -283,6 +283,8 @@ describe('ci-scenario-tests', () => {
     '|\n          Write-Host build <#\n          obs64.exe\n          #> <# ctest #>',
     '|\n          <#\n          obs64.exe\n          ctest\n          #>',
     'cmake --build build # obs64.exe',
+    '$root = "C:\\" # obs64.exe',
+    'echo done\n      - name: obs64.exe # --version\n        run: cmake --build build',
     '|\n          Write-Host "build"# obs64.exe',
     'Write-Host "C:\\" # obs64.exe',
     'Write-Host "C:\\" # "obs64.exe"',
@@ -297,6 +299,7 @@ describe('ci-scenario-tests', () => {
   it.each([
     'obs64.exe --portable',
     'obs64.exe --portable # launch',
+    '$root = "C:\\"; obs64.exe --portable # --version',
     'echo "a\\" # b"; obs --portable',
     '<# copy #> obs64.exe --portable <# --version #>',
     'ctest <# obs64.exe #>',
