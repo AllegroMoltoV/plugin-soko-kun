@@ -190,7 +190,7 @@ obs-plugintemplate を元にしたプラグインは、リポジトリの直下�
 | 書き込み | 1 回の起動の記録を `db.batch()` 1 回にまとめる |
 | 異常 | 失敗時にも試行時刻を記録し、点検済み日を進めない。レート制限時に処理を止め、その他の失敗時に次の対象へ進む。レート制限による中断を除き、対象ごとの失敗を `inspectionsFailed` に数える |
 
-週間増分は、最新の記録から、その集計日の 7 日前以前で最も新しい累計を引いた値です。負の差を 0 とし、比較元がない場合は順位を付けません。倉庫は [統計 Worker の計算結果](https://github.com/AllegroMoltoV/soko-kun-stats/blob/main/docs/data.md) を使います。
+[統計 Worker](https://github.com/AllegroMoltoV/soko-kun-stats/blob/main/docs/data.md#rankings-and-delivery) は、倉庫ごとに直近の集計成功日の 15 日前以降を比較範囲とします。この範囲で、各プラグインの最新の累計から、その集計日の 7 日前以前で最も新しい累計を引いて週間増分を求めます。負の差を 0 とし、比較元がない場合は順位を付けません。
 
 ### GitHub API の異常
 

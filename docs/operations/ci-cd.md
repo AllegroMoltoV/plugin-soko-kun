@@ -85,7 +85,7 @@ Dependabot の PR も CI を通してからマージします。
 
 ## Worker の設定
 
-`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・D1 の `database_id`・KV の `id`・Workers AI の binding (`ai`)・独自ドメインの `routes` を設定します。環境ごとの設定には既定の環境の binding が引き継がれないため、`ai` も `production` 環境に書く必要があります。Cron の `triggers` と `observability` は、既定の環境から引き継がれます。
+`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・D1 の `database_id`・KV の `id`・Workers AI のバインディング `AI`・独自ドメインの `routes` を設定します。既定の環境のバインディングを引き継がないため、`production` 環境にも `ai` の `binding` に `AI` を指定します。`LEGACY_HOSTS` に旧ドメインを指定し、旧ドメインの `routes` も残します。`src/legacy.ts` が旧ドメインへの要求を `ORIGIN` へ 308 で転送します。Cron の `triggers` と `observability` は、既定の環境から引き継がれます。
 
 Worker の秘密情報は、`wrangler secret put` で本番の Worker に設定します。名前と用途は [認証と認可](../design/auth.md) に記載しています。
 
@@ -143,7 +143,7 @@ npx wrangler deploy --env production
 
 | 項目 | 設定 |
 | --- | --- |
-| ブランチ保護 | ruleset で `main` を保護する。ブランチの削除と force push を禁じる。PR を必須にし、マージには 1 名以上の承認と、`test`・`actionlint`・`dependency-review`・`analyze` の成功を求める。管理者のロールは、PR に限って ruleset の例外とする。この例外で `gh pr merge --admin` を使うと、承認とチェックの成功は強制されない。そのため、PR は、別の Claude Code のエージェントによる独立したレビューと、4 つのチェックの成功を確かめてからマージする。依頼者の作業で `main` へ直接 push するときに限り、`gh` で ruleset を一時的に無効にし、push の後に有効へ戻す |
+| ブランチ保護 | ruleset で `main` を保護する。ブランチの削除と force push を禁じる。PR を必須にし、マージには 1 名以上の承認と、`test`・`actionlint`・`dependency-review`・`analyze` の成功を求める。管理者のロールは、PR に限って ruleset の例外とする。この例外で `gh pr merge --admin` を使うと、承認とチェックの成功は強制されない。管理者も独立したレビューと 4 つのチェックの成功を確認し、ruleset を有効にしたまま PR をマージする |
 | タグの保護 | ruleset `release-tags` で、すべてのタグの作成・更新・削除を禁じる。管理者のロールは、常に ruleset の例外とする |
 | Secret scanning | 有効にする |
 | Push protection | 有効にする。秘密情報を含む push を拒否する |
