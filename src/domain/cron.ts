@@ -36,9 +36,8 @@ export interface CronReport {
   failed: number;
   translated: number;
   previews: number;
-  downloadsRecorded: number;
-  // ダウンロード数の記録と README の照合に失敗し、記録しなかったプラグインの数。
-  downloadsFailed: number;
+  inspectionsCompleted: number;
+  inspectionsFailed: number;
   subrequests: number;
   d1Queries: number;
   releasesChecked?: number;
@@ -164,7 +163,7 @@ export const DISPATCH_RESERVE = 1;
 // 定期処理の最後の 2 つ (証明の検証のワークフローの起動と、管理者の確認待ちの通知) に取り分ける外部呼び出しと D1 のクエリ。
 export const FINAL_RESERVE = DISPATCH_RESERVE + NOTIFY_RESERVE;
 export const FINAL_QUERIES = DISPATCH_RESERVE + NOTIFY_QUERIES;
-// 同期の後の 4 段が 1 回の起動で使う D1 のクエリの最大数: 掲載の記録 3 (INSERT、読み込み、batch)、ダウンロード数の記録 2
+// 同期の後の 4 段が 1 回の起動で使う D1 のクエリの最大数: 掲載の記録 3 (INSERT、読み込み、batch)、日次点検 2
 // (読み込み、batch)、翻訳 2 (読み込み、batch)、プレビュー 2 (読み込み、batch)。段を足すときや、段の D1 の件数を変えるときは
 // この値と、test/domain/cron.test.ts の「後段の 4 段が D1 を最も多く使う流れ」のテストを直す。
 export const POST_SYNC_QUERIES = 3 + 2 + 2 + 2;
@@ -498,16 +497,14 @@ export async function runSync(env: Env, budget: Budget, report: CronReport): Pro
   }
 }
 
-export const DOWNLOADS_PER_RUN = 10;
-// ダウンロード数の記録で、リリースノートを照合し直す新しい順のリリースの数。
+export const INSPECTIONS_PER_RUN = 10;
+// 日次点検で新しい順に照合するリリースノートの件数。
 const NOTES_RELEASES_PER_PLUGIN = 5;
-const SNAPSHOT_RETENTION_DAYS = 15;
 
 const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 
-// プラグインごとに 1 日 1 回、すべてのリリースの配布物のダウンロード数の合計を記録する。
-// 掲載中か、README の照合で確認待ちのプラグインは、同じ回で既定のブランチの README も照合する (readme-watch.ts)。
-export async function runDownloads(env: Env, budget: Budget, report: CronReport, today = new Date()): Promise<void> {
+// 1 日 1 回リリースノートを点検する。掲載中と README 確認待ちのプラグインでは README も照合する。
+export async function runInspections(env: Env, budget: Budget, report: CronReport, today = new Date()): Promise<void> {
   const github = new GitHubClient(budget, {
     kind: 'app',
     clientId: env.GITHUB_CLIENT_ID,
@@ -522,27 +519,17 @@ export async function runDownloads(env: Env, budget: Budget, report: CronReport,
      FROM plugins p WHERE p.removed = 0 AND (last_day IS NULL OR last_day < ?)
      ORDER BY p.inspection_attempt IS NOT NULL, p.inspection_attempt, last_day LIMIT ?`,
   )
-    .bind(day, DOWNLOADS_PER_RUN)
+    .bind(day, INSPECTIONS_PER_RUN)
     .all<{ id: string; owner: string; repo: string; readme_state: string | null; watch: number }>();
   const statements: D1PreparedStatement[] = [];
   let recorded = 0;
   for (const row of results) {
-    // README を照合するプラグインは、記録と照合の 2 件がそろって残るときだけ処理する。照合しないまま記録だけが進むと、
-    // その日のうちに処理し直されず、照合が抜けるため。
+    // README も必要な対象では両方の取得に必要な予算を確保する。
     if (!budget.canFetch(row.watch ? 2 : 1)) break;
     statements.push(env.DB.prepare('UPDATE plugins SET inspection_attempt=? WHERE id=?').bind(today.getTime(), row.id));
     try {
       const releases = await github.listReleases(row.owner, row.repo);
       const pluginStatements: D1PreparedStatement[] = [];
-      const total = releases
-        .filter((release) => !release.draft)
-        .flatMap((release) => release.assets)
-        .reduce((sum, asset) => sum + (asset.download_count ?? 0), 0);
-      pluginStatements.push(
-        env.DB.prepare(
-          "INSERT INTO download_snapshots (plugin_id, day, total) SELECT ?, ?, ? WHERE (SELECT mode FROM stats_publication)='local' ON CONFLICT (plugin_id, day) DO UPDATE SET total = excluded.total",
-        ).bind(row.id, day, total),
-      );
       // 同期は最新のリリースしか読まないため、掲載中の版が最新でないときの本文の編集は、ここで 1 日 1 回照合する。
       // 掲載中の版は新しい側の数件にあるため、新しい順の NOTES_RELEASES_PER_PLUGIN 件に限る。行の無いリリースは更新しない。
       for (const release of releases.filter((entry) => !entry.draft).slice(0, NOTES_RELEASES_PER_PLUGIN)) {
@@ -564,26 +551,18 @@ export async function runDownloads(env: Env, budget: Budget, report: CronReport,
       }
       if (error instanceof BudgetExceededError) throw error;
       // 失敗した対象も試行日時を記録し、未試行の対象を先に処理する。
-      console.error(`downloads failed: ${row.id}: ${failureKind(error)}`);
-      report.downloadsFailed += 1;
+      console.error(`inspection failed: ${row.id}: ${failureKind(error)}`);
+      report.inspectionsFailed += 1;
     }
   }
   if (statements.length === 0) return;
-  const cutoff = dayOf(new Date(today.getTime() - SNAPSHOT_RETENTION_DAYS * 86_400_000));
-  if (recorded > 0)
-    statements.push(
-      env.DB.prepare(
-        "DELETE FROM download_snapshots WHERE day < ? AND (SELECT mode FROM stats_publication)='local'",
-      ).bind(cutoff),
-    );
   budget.takeD1Query();
   await env.DB.batch(statements);
-  // 記録したプラグインの件数。リリースノートと README の照合の文は数えない。
-  report.downloadsRecorded = recorded;
+  report.inspectionsCompleted = recorded;
 }
 
 // 既定のブランチの README を取得する。GitHub のレート制限と障害と、通信の失敗 (fetch の TypeError) は呼び出し元へ投げ、
-// 記録ごと次の起動へ回す。GitHub が不安定な間に、掲載中のプラグインを確認待ちにして掲載から外さないため。
+// 点検を次の起動へ回す。GitHub が不安定な間に、掲載中のプラグインを確認待ちにして掲載から外さないため。
 // ほかの失敗は照合の失敗として返し、確認待ちにする。形の合わない応答で照合を逃れられないようにするため。
 async function fetchReadme(github: GitHubClient, row: { owner: string; repo: string }): Promise<ReadmeFetch> {
   try {
@@ -710,8 +689,8 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
     failed: 0,
     translated: 0,
     previews: 0,
-    downloadsRecorded: 0,
-    downloadsFailed: 0,
+    inspectionsCompleted: 0,
+    inspectionsFailed: 0,
     subrequests: 0,
     d1Queries: 0,
   };
@@ -743,7 +722,7 @@ export async function runCron(env: Env, budget = new Budget()): Promise<CronRepo
     await recordListings(env, budget);
     // レート制限では記録を止める。GitHub 全体の障害で同期が止まった起動でも記録を行う。失敗したプラグインは記録せずに次へ進む
     // だけのため、恒常的に失敗するリポジトリが同期の順で並んで同期が止まったときに、記録と README の照合が止まり続けないようにする。
-    if (report.stoppedBy !== 'github_rate_limited') await runDownloads(env, budget, report);
+    if (report.stoppedBy !== 'github_rate_limited') await runInspections(env, budget, report);
     report.translated = await runTranslations(env, budget);
     report.previews = await runPreviews(env, budget);
   } catch (error) {

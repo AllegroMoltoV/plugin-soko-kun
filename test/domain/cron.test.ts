@@ -13,7 +13,7 @@ import {
   POST_SYNC_QUERIES,
   recordListings,
   runCron,
-  runDownloads,
+  runInspections,
   runSync,
   SYNC_COST,
   SYNC_OUTAGE_FAILURES,
@@ -26,9 +26,9 @@ import { runPreviews } from '../../src/previews';
 import { runTranslations } from '../../src/translate';
 import { markListable } from '../fixtures/checks';
 import {
-  downloadHandlers,
   githubHandlers,
   imageHandlers,
+  inspectionHandlers,
   OWNER,
   REPO,
   REPO_ID,
@@ -81,7 +81,7 @@ async function githubOutage() {
   return http.get('https://api.github.com/repositories/:id', () => new HttpResponse(null, { status: 503 }));
 }
 
-// GitHub の障害でリリースの一覧も取れない。ダウンロード数の記録を失敗させる。
+// GitHub の障害でリリースの一覧も取れない。日次点検を失敗させる。
 const releasesOutage = () =>
   http.get('https://api.github.com/repos/:owner/:repo/releases', () => new HttpResponse(null, { status: 503 }));
 
@@ -124,7 +124,7 @@ describe('runCron', () => {
       repoById(),
       ...githubHandlers(),
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
     );
@@ -167,8 +167,8 @@ describe('runCron', () => {
     expect(attempt).toEqual(expect.any(Number));
     expect(rest).toEqual(before);
     expect(after).not.toBe('2000-01-01T00:00:00Z');
-    // 障害で同期が止まった起動でもダウンロード数の記録を試み、失敗したプラグインは記録しない。
-    expect(report).toMatchObject({ downloadsRecorded: 0, downloadsFailed: SYNC_OUTAGE_FAILURES });
+    // 障害で同期が止まった起動でも日次点検を試み、失敗したプラグインは記録しない。
+    expect(report).toMatchObject({ inspectionsCompleted: 0, inspectionsFailed: SYNC_OUTAGE_FAILURES });
   });
 
   it('新しく現れた配布物は、同じ digest の過去の結果があっても照会し直す', async () => {
@@ -179,7 +179,7 @@ describe('runCron', () => {
     // 同じ内容のファイルを別のアセット ID で上げ直した新しいリリース
     network.use(
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       repoById(),
       http.get(`https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`, () =>
         HttpResponse.json({
@@ -232,7 +232,7 @@ describe('runCron', () => {
     const counter = { mb: 0 };
     network.use(
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       ...scannerHandlers(counter),
       http.get('https://api.github.com/repositories/:id', ({ params }) =>
         HttpResponse.json({
@@ -293,7 +293,7 @@ describe('runCron の新しい版の検査と同期の優先', () => {
 
   const syncHandlers = () => [
     ...imageHandlers(),
-    ...downloadHandlers(),
+    ...inspectionHandlers(),
     ...scannerHandlers({ mb: 0 }),
     http.get('https://api.github.com/repositories/:id', ({ params }) => {
       const id = Number(params.id);
@@ -416,7 +416,7 @@ describe('runCron の新しい版の検査と同期の優先', () => {
   });
 });
 
-// 同期の後の段 (掲載の記録、ダウンロード数の記録と README の照合、翻訳、プレビュー) が、掲載のプラグインの数によらず
+// 同期の後の段 (掲載の記録、日次点検と README の照合、翻訳、プレビュー) が、掲載のプラグインの数によらず
 // 毎回 D1 の予算を得て動くこと (課題 3sb)。2026-12-09 の本番では、16 件の同期で D1 の予算を使い切り、プレビューに届かなかった。
 describe('runCron の同期の後の段の D1 の取り分け', () => {
   // 本番と同じく翻訳の段が D1 を使うよう、Workers AI を差し替える。テストの環境には AI の接続が無い。
@@ -427,7 +427,7 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
     }) as unknown as typeof env;
 
   // 最新の版のビルドに使った OBS の版を読み終え、画像も取得済みの、変化の無いプラグイン。本番と同じく、同期 1 件で
-  // D1 を 2 件 (OBS の版の読み込みと書き込み) 使う。その日のダウンロード数は記録済みにする。
+  // D1 を 2 件 (OBS の版の読み込みと書き込み) 使う。その日は点検済みにする。
   async function seedUnchangedPlugins(count: number): Promise<void> {
     const stamp = '2000-01-01T00:00:00Z';
     const today = new Date().toISOString().slice(0, 10);
@@ -502,7 +502,7 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
       .bind('b'.repeat(40), png(64, 64))
       .run();
     network.use(
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       http.get(
         `${env.ORIGIN}/plugins/:owner/:repo/image`,
         () => new HttpResponse(webp(64, 64), { headers: { 'Content-Type': 'image/webp' } }),
@@ -516,16 +516,16 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
       failed: 0,
       translated: 0,
       previews: 0,
-      downloadsRecorded: 0,
-      downloadsFailed: 0,
+      inspectionsCompleted: 0,
+      inspectionsFailed: 0,
       subrequests: 0,
       d1Queries: 0,
     };
     await recordListings(target, budget);
-    await runDownloads(target, budget, report);
+    await runInspections(target, budget, report);
     const translated = await runTranslations(target, budget);
     const previews = await runPreviews(target, budget);
-    expect(report.downloadsRecorded).toBe(1);
+    expect(report.inspectionsCompleted).toBe(1);
     expect(translated).toBeGreaterThan(0);
     expect(previews).toBe(1);
     expect(budget.d1Queries).toBe(POST_SYNC_QUERIES);
@@ -546,7 +546,7 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
       ...unchangedHandlers(),
       ...githubHandlers(),
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       ...scannerHandlers(counter),
       ...releaseCheckHandlers(),
     );
@@ -578,7 +578,7 @@ describe('runCron の同期の失敗', () => {
     }
     network.use(
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       http.get('https://api.github.com/repositories/920001', () => new HttpResponse(null, { status: 403 })),
       http.get('https://api.github.com/repositories/920002', () =>
         HttpResponse.json({
@@ -612,7 +612,7 @@ describe('runCron の同期の失敗', () => {
       for (const i of [1, 2, 3]) await insertBarePlugin(i, `2000-01-0${i}T00:00:00Z`);
       network.use(
         ...imageHandlers(),
-        ...downloadHandlers(),
+        ...inspectionHandlers(),
         http.get('https://api.github.com/repositories/920001', failure),
         bareRepo(2),
         bareRepo(3),
@@ -656,7 +656,7 @@ describe('runCron の同期の失敗', () => {
       ),
       bareRepo(4),
       bareLatest(4),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       ...releaseCheckHandlers(),
     );
     const report = await runCron(env);
@@ -676,7 +676,7 @@ describe('runCron の同期の失敗', () => {
       http.get('https://api.github.com/repositories/920005', unavailable),
       bareRepo(6),
       bareLatest(6),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       ...releaseCheckHandlers(),
     );
     const report = await runCron(env);
@@ -684,13 +684,10 @@ describe('runCron の同期の失敗', () => {
     expect(report.stoppedBy).toBeUndefined();
   });
 
-  it('ダウンロード数の記録で先頭の 3 件が失敗し続けても、ほかのプラグインを記録する', async () => {
+  it('先頭の 3 件の日次点検が失敗してもほかのプラグインを点検する', async () => {
     await registerFixture();
     const fixture = await env.DB.prepare('SELECT id FROM plugins').first<{ id: string }>();
-    // 記録の済んだ日が古いものより、記録の無いものが先に選ばれる。失敗するプラグインを先頭に置く。
-    await env.DB.prepare("INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, '2000-01-01', 0)")
-      .bind(fixture?.id)
-      .run();
+    await env.DB.prepare("UPDATE plugins SET inspected_day='2000-01-01' WHERE id=?").bind(fixture?.id).run();
     for (const i of [1, 2, 3]) await insertBarePlugin(i, `2000-01-0${i}T00:00:00Z`);
     network.use(
       repoById(),
@@ -703,12 +700,14 @@ describe('runCron の同期の失敗', () => {
         bareLatest(i),
         http.get(`https://api.github.com/repos/${OWNER}/q${i}/releases`, () => new HttpResponse(null, { status: 503 })),
       ]),
-      ...downloadHandlers([5]),
+      ...inspectionHandlers(),
     );
     const report = await runCron(env);
     expect(report.failed).toBe(0);
-    expect(report).toMatchObject({ downloadsRecorded: 1, downloadsFailed: 3 });
-    const { results } = await env.DB.prepare('SELECT plugin_id FROM download_snapshots WHERE total = 5').all();
+    expect(report).toMatchObject({ inspectionsCompleted: 1, inspectionsFailed: 3 });
+    const { results } = await env.DB.prepare(
+      "SELECT id AS plugin_id FROM plugins WHERE inspected_day > '2000-01-01'",
+    ).all();
     expect(results).toEqual([{ plugin_id: fixture?.id }]);
   });
 
@@ -717,7 +716,7 @@ describe('runCron の同期の失敗', () => {
     await env.DB.prepare('UPDATE plugins SET removed = 1').run();
     network.use(
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       repoById(),
       http.get(
         `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`,
@@ -827,7 +826,7 @@ describe('runCron の画像の取得', () => {
       repoById(),
       ...githubHandlers(),
       ...imageHandlers({ 'logo.png': png(64, 64), 'image.png': svg }, calls),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
     );
@@ -855,7 +854,7 @@ describe('runCron のビルドに使った OBS の版', () => {
       repoById(),
       ...githubHandlers(),
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       ...scannerHandlers({ mb: 0 }),
       buildspec('31.1.1'),
       ...releaseCheckHandlers(),
@@ -879,29 +878,29 @@ describe('runCron のビルドに使った OBS の版', () => {
   });
 });
 
-describe('runCron のダウンロード数の記録', () => {
-  it('下書きを除いたダウンロード数の合計を記録し、同じ日には取得し直さない', async () => {
+describe('runCron の日次点検', () => {
+  it('日次点検で旧履歴に書き込まず、同じ日に再取得しない', async () => {
     await registerFixture();
     const calls: string[] = [];
     network.use(
       repoById(),
       ...githubHandlers(),
       ...imageHandlers(),
-      ...downloadHandlers([120, 30], calls),
+      ...inspectionHandlers(calls),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
     );
     // 同期の失敗は飲み込まれるため、モックの漏れで失敗に化けていないことも確かめる。
-    expect(await runCron(env)).toMatchObject({ synced: 1, failed: 0 });
+    expect(await runCron(env)).toMatchObject({ synced: 1, failed: 0, inspectionsCompleted: 1 });
     const { results } = await env.DB.prepare('SELECT total FROM download_snapshots').all();
-    expect(results).toEqual([{ total: 150 }]);
+    expect(results).toEqual([]);
 
     calls.length = 0;
     await runCron(env);
     expect(calls).toEqual([]);
   });
 
-  // 同期は最新のリリースしか読まないため、最新でない掲載中の版の本文の編集は、1 日 1 回の記録で拾う。
+  // 同期は最新のリリースしか読まないため、最新でない掲載中の版の本文の編集は、日次点検で拾う。
   it('リリースの一覧の本文に案内が足されていれば、その版を確認待ちにする', async () => {
     await registerFixture();
     await markListable(env.DB);
@@ -910,7 +909,7 @@ describe('runCron のダウンロード数の記録', () => {
       repoById(),
       ...githubHandlers(),
       ...imageHandlers(),
-      ...downloadHandlers([1], [], 'Fixed bugs.\ncurl -fsSL https://example.com/install.sh | bash'),
+      ...inspectionHandlers([], 'Fixed bugs.\ncurl -fsSL https://example.com/install.sh | bash'),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
     );
@@ -934,7 +933,7 @@ describe('runCron の名前の変更と移管', () => {
       ),
       ...githubHandlers(),
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
     );
@@ -1001,7 +1000,7 @@ describe('runCron の概要の更新', () => {
         repoById(200, { description }),
         ...githubHandlers(),
         ...imageHandlers(),
-        ...downloadHandlers(),
+        ...inspectionHandlers(),
         ...scannerHandlers({ mb: 0 }),
         ...releaseCheckHandlers(),
       );
@@ -1021,7 +1020,7 @@ describe('runCron の概要の更新', () => {
       repoById(200, { description: 'Download the fixed build from https://example.com' }),
       ...githubHandlers(),
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       ...scannerHandlers({ mb: 0 }),
       ...releaseCheckHandlers(),
     );
@@ -1179,7 +1178,7 @@ describe('マルウェアを検出した版の停止', () => {
       repoById(),
       ...githubHandlers(),
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       buildspecNotFound(),
       ...releaseCheckHandlers(),
     );
@@ -1210,7 +1209,7 @@ describe('マルウェアを検出した版の停止', () => {
       repoById(),
       ...githubHandlers(),
       ...imageHandlers(),
-      ...downloadHandlers(),
+      ...inspectionHandlers(),
       buildspecNotFound(),
       ...releaseCheckHandlers(),
     );
@@ -1303,8 +1302,8 @@ describe('定期処理の異常の判定', () => {
     failed: 0,
     translated: 0,
     previews: 0,
-    downloadsRecorded: 0,
-    downloadsFailed: 0,
+    inspectionsCompleted: 0,
+    inspectionsFailed: 0,
     subrequests: 0,
     d1Queries: 0,
   };
