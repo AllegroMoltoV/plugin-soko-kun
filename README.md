@@ -61,6 +61,8 @@ In a Claude Code session, run `/plugin marketplace add AllegroMoltoV/plugin-soko
 
 ### Contents
 
+See [how weekly rankings are calculated and filtered](docs/design/architecture.md#ダウンロード統計の分担) (in Japanese).
+
 | Path | Description |
 | --- | --- |
 | `src/` | Worker source code (MCP, OAuth, web catalog, scheduled jobs) |
@@ -141,6 +143,8 @@ claude plugin install soko-kun-plugin-dev@plugin-soko-kun
 Claude Code のセッションの中では、`/plugin marketplace add AllegroMoltoV/plugin-soko-kun` のあとに `/plugin install soko-kun-plugin-dev@plugin-soko-kun` を実行します。OBS のプラグインの制作や公開を頼むと、Claude Code がこのスキルを使います。`/soko-kun-plugin-dev:streaming-plugin-dev` で呼び出すこともできます。スキルの本文は英語で、[plugins/soko-kun-plugin-dev/](plugins/soko-kun-plugin-dev/) にあります。
 
 ### 内容物
+
+[ダウンロード統計の分担](docs/design/architecture.md#ダウンロード統計の分担)に、週間ランキングの集計と掲載条件をまとめています。
 
 | パス | 内容 |
 | --- | --- |
