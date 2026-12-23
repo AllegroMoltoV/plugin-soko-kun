@@ -11,6 +11,8 @@ const OAUTH_PATHS = ['/authorize', '/callback', '/oauth/token', '/oauth/register
 // wrangler.jsonc の assets.run_worker_first と同じ一覧。旧いドメインで転送できるよう、Worker を先に通す静的アセット。
 const WORKER_FIRST_ASSETS = ['/og.png', '/logo.png'];
 
+export { Statistics } from './statistics';
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     // 旧いドメインの転送は、レート制限の D1 への書き込みより前に返す。旧い URL のクロールで書き込みを増やさないため。

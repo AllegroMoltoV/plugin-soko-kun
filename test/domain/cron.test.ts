@@ -142,10 +142,14 @@ describe('runCron', () => {
     expect(row?.removed).toBe(1);
   });
 
-  it('GitHub の障害では、同期の時刻のほかに既存の情報を変えない', async () => {
+  it('GitHub の障害時に同期と点検の試行時刻だけを変える', async () => {
     await registerFixture();
     const select = `SELECT * FROM plugins WHERE id = (SELECT plugin_id FROM releases LIMIT 1)`;
-    const { last_synced_at: _before, ...before } = (await env.DB.prepare(select).first()) ?? {};
+    const {
+      last_synced_at: _before,
+      inspection_attempt: start,
+      ...before
+    } = (await env.DB.prepare(select).first()) ?? {};
     network.use(
       await githubOutage(),
       http.get('https://api.github.com/repos/:owner/:repo/releases', () => new HttpResponse(null, { status: 503 })),
@@ -154,7 +158,13 @@ describe('runCron', () => {
     );
     const report = await runCron(env);
     expect(report).toMatchObject({ stoppedBy: 'github_unavailable', synced: 0, failed: SYNC_OUTAGE_FAILURES });
-    const { last_synced_at: after, ...rest } = (await env.DB.prepare(select).first()) ?? {};
+    const {
+      last_synced_at: after,
+      inspection_attempt: attempt,
+      ...rest
+    } = (await env.DB.prepare(select).first()) ?? {};
+    expect(start).toBeNull();
+    expect(attempt).toEqual(expect.any(Number));
     expect(rest).toEqual(before);
     expect(after).not.toBe('2000-01-01T00:00:00Z');
     // 障害で同期が止まった起動でもダウンロード数の記録を試み、失敗したプラグインは記録しない。
@@ -433,7 +443,7 @@ describe('runCron の同期の後の段の D1 の取り分け', () => {
           `INSERT INTO releases (github_release_id, plugin_id, tag, commit_sha, published_at, html_url, obs_build_version)
            VALUES (?, ?, 'v1.0.0', ?, ?, ?, '30.0.0')`,
         ).bind(940000 + i, id, 'a'.repeat(40), stamp, `https://github.com/${OWNER}/s${i}/releases/tag/v1.0.0`),
-        env.DB.prepare('INSERT INTO download_snapshots (plugin_id, day, total) VALUES (?, ?, 0)').bind(id, today),
+        env.DB.prepare('UPDATE plugins SET inspected_day=? WHERE id=?').bind(today, id),
       ]);
     }
   }
