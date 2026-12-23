@@ -85,7 +85,7 @@ Dependabot の PR も CI を通してからマージします。
 
 ## Worker の設定
 
-`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・D1 の `database_id`・KV の `id`・Workers AI のバインディング `AI`・独自ドメインの `routes` を設定します。既定の環境のバインディングを引き継がないため、`production` 環境にも `ai` の `binding` に `AI` を指定します。`LEGACY_HOSTS` に旧ドメインを指定し、旧ドメインの `routes` も残します。`src/legacy.ts` が旧ドメインへの要求を `ORIGIN` へ 308 で転送します。Cron の `triggers` と `observability` は、既定の環境から引き継がれます。
+`deploy.yml` と管理用スクリプトの `--remote` は、`wrangler.jsonc` の `production` 環境を使います。`production` 環境には、本番の `ORIGIN`・Workers AI の呼び出しを通す AI Gateway の `AI_GATEWAY_ID`・D1 の `database_id`・KV の `id`・Workers AI のバインディング `AI`・独自ドメインの `routes` を設定します。既定の環境のバインディングを引き継がないため、`production` 環境にも `ai` の `binding` に `AI` を指定します。`LEGACY_HOSTS` に旧ドメインを指定し、旧ドメインの `routes` も残します。`src/legacy.ts` が旧ドメインへの要求を `ORIGIN` へ 308 で転送します。検証ワークフローが転送を追わないため、`/internal/attestations/` への要求を旧ドメインでも直接処理します。Cron の `triggers` と `observability` は、既定の環境から引き継がれます。
 
 Worker の秘密情報は、`wrangler secret put` で本番の Worker に設定します。名前と用途は [認証と認可](../design/auth.md) に記載しています。
 
