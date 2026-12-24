@@ -26,6 +26,15 @@ export const AUTHORITATIVE: Record<PageKey, Lang> = {
   privacy: 'ja',
 };
 
+const dependabotExample = `version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 1
+    groups:
+      actions: { patterns: ["*"] }`;
+
 export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
   en: {
     about: {
@@ -231,7 +240,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'Protecting your releases',
           paragraphs: [
             'Tag each release on a commit of the default branch. A release whose tag points to a commit that is not on the default branch waits for an administrator to confirm it.',
-            'Anyone with write access to the repository can push to it. This platform recommends a ruleset for the default branch that requires a pull request before merging and blocks force pushes and deletion, so that changes you did not intend, such as a mistaken direct push, do not reach the default branch and every change stays as a pull request. The number of required approvals does not matter. If you develop alone, set the required approvals to 0 and add no bypass to this ruleset. You can then merge your own pull requests without bypassing the ruleset. If you work with collaborators, also require approvals. The review reads the ruleset rules that GitHub applies to the default branch, so rules split across rulesets, rulesets that target the branch by its name, and organization rulesets all count. Classic branch protection rules are not counted. These settings are not listing conditions. They do not stop someone who can open and merge pull requests with your account. Against that, this platform relies on the listing conditions and on making suspicious releases wait for an administrator to confirm them.',
+            'These settings are optional for listing.',
+            'Use a default branch ruleset to require pull requests (PRs) and block force pushes and deletion. Solo developers can merge their own PRs with zero required approvals and no bypass. Require approvals when working with others. The review combines all applicable rulesets, including organization and branch name rulesets. It ignores the approval count and classic branch protection. Someone using your account could still merge a PR, so an administrator checks suspicious releases.',
+            'Enable Dependency graph, Dependabot alerts and Dependabot security updates for vulnerability alerts and fix PRs. To assess urgency individually, turn off Grouped security updates and omit security update groups from YAML. Review changes and CI results before merging manually.',
+            'Group routine Dependabot version updates weekly to reduce review work. This .github/dependabot.yml example limits GitHub Actions to one open version update PR.',
+            { code: dependabotExample },
+            'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
           ],
         },
         {
@@ -625,7 +639,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'リリースを守る設定',
           paragraphs: [
             'リリースのタグは、既定のブランチのコミットに付けてください。既定のブランチに無いコミットにタグを付けたリリースは、管理者の確認を待ちます。',
-            'リポジトリへの書き込みの権限を持つ人は、誰でも push できます。本サービスは、既定のブランチに ruleset を設定し、マージの前に PR を必須にして、強制 push と削除を禁じることを勧めます。誤った直接の push のような作者の意図しない変更が既定のブランチに入らず、すべての変更が PR として残ります。承認の人数は問いません。1 人で開発する作者は、承認の人数を 0 にし、この ruleset に bypass を置かないでください。自分の PR を、ruleset を飛ばさずにマージできます。協力者がいるときは、承認も必須にしてください。レビューは、GitHub が既定のブランチに適用する ruleset の規則を読みます。規則を複数の ruleset に分けた設定、ブランチの名前で指定した ruleset、組織の ruleset も数えます。従来のブランチの保護 (branch protection rules) は数えません。これらの設定は掲載の条件ではありません。あなたのアカウントで PR を開いてマージできる人は止められません。その場合への備えとして、本サービスは掲載の条件と、疑わしいリリースを管理者の確認待ちにする検査を使います。',
+            '次の設定を推奨します。掲載に必須の条件ではありません。',
+            '既定のブランチのrulesetでPRを必須にし、強制pushと削除を禁止します。個人開発なら承認0人、バイパスなしで自分のPRをマージできます。共同開発では承認も必須にします。審査では組織のrulesetやブランチ名で指定したrulesetも合わせて判定します。承認人数は問いません。従来のブランチ保護は対象外です。第三者があなたのアカウントでPRをマージする危険に備え、疑わしいリリースは管理者が確認します。',
+            '脆弱性の通知と修正PRを受け取るため、Dependency graph、Dependabot alerts、Dependabot security updatesを有効にします。緊急度を個別に判断できるよう、Grouped security updatesを無効にし、YAMLでもセキュリティ更新をまとめません。変更内容とCIの結果を確認し、手動でマージします。',
+            'Dependabot version updatesで通常の更新を週1回まとめて提案し、レビューの負担を減らします。次の .github/dependabot.yml の例では、GitHub Actionsの通常更新で同時に開くPRを1件に制限します。',
+            { code: dependabotExample },
+            'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
           ],
         },
         {
@@ -1023,7 +1042,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: '保护你的发布',
           paragraphs: [
             '请把发布的标签打在默认分支的提交上。标签指向不在默认分支上的提交的发布，会等待管理员确认。',
-            '对仓库有写入权限的人都可以推送。本平台建议为默认分支设置规则集，要求合并前必须经过拉取请求，并禁止强制推送和删除。这样，误操作的直接推送等非作者本意的更改不会进入默认分支，所有更改都会以拉取请求的形式保留下来。批准人数不限。如果你独自开发，请把所需批准数设为 0，并且不要为该规则集设置绕过列表。这样你无需绕过规则集即可合并自己的拉取请求。如果有协作者，请同时要求批准。审查读取的是 GitHub 应用于默认分支的规则集规则，因此分散在多个规则集中的规则、按分支名称指定的规则集以及组织规则集都会计入。传统的分支保护规则不计入。这些设置不是上架条件。它们无法阻止能用你的账号创建并合并拉取请求的人。对此，本平台依靠上架条件，以及让可疑发布等待管理员确认的检查。',
+            '以下设置为建议，不是上架条件。',
+            '通过默认分支的规则集要求所有更改都经过拉取请求（PR），并禁止强制推送和删除。独立开发时，将所需批准数设为 0，不设置绕过权限，即可合并自己的 PR。多人协作时建议要求批准。审查会合并所有适用的规则集，包括组织规则集和按分支名称指定的规则集，不考虑批准人数或传统分支保护。由于他人仍可能使用你的账号合并 PR，管理员会检查可疑发布。',
+            '启用 Dependency graph、Dependabot alerts 和 Dependabot security updates，接收漏洞通知和修复 PR。为单独判断紧急程度，请关闭 Grouped security updates，也不要在 YAML 中对安全更新分组。检查更改和 CI 结果后手动合并。',
+            '使用 Dependabot version updates 每周将常规更新归入同一个 PR，减少审查工作。以下 .github/dependabot.yml 示例将 GitHub Actions 常规更新的未合并 PR 限制为一个。',
+            { code: dependabotExample },
+            'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
           ],
         },
         {
@@ -1399,7 +1423,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: '保護你的發行版本',
           paragraphs: [
             '請把發行版本的標籤打在預設分支的提交上。標籤指向不在預設分支上的提交的發行版本，會等待管理員確認。',
-            '對儲存庫有寫入權限的人都可以推送。本平台建議為預設分支設定規則集，要求合併前必須經過拉取要求，並禁止強制推送與刪除。這樣，誤操作的直接推送等非作者本意的變更不會進入預設分支，所有變更都會以拉取要求的形式保留下來。核准人數不限。如果你獨自開發，請把所需核准數設為 0，並且不要為該規則集設定略過清單。這樣你不必略過規則集就能合併自己的拉取要求。如果有協作者，請同時要求核准。審查讀取的是 GitHub 套用於預設分支的規則集規則，因此分散在多個規則集中的規則、以分支名稱指定的規則集以及組織規則集都會計入。傳統的分支保護規則不計入。這些設定不是上架條件。它們無法阻止能用你的帳號建立並合併拉取要求的人。對此，本平台依靠上架條件，以及讓可疑發行版本等待管理員確認的檢查。',
+            '以下設定為建議，並非上架條件。',
+            '在預設分支的規則集中要求所有變更都透過拉取要求（PR），並禁止強制推送與刪除。獨自開發時，將所需核准數設為 0，不設略過權限，就能合併自己的 PR。多人協作時建議要求核准。審查會合併所有適用的規則集，包括組織規則集及依分支名稱指定的規則集，不計核准人數與傳統分支保護。由於他人仍可能使用你的帳號合併 PR，管理員會檢查可疑的發行版本。',
+            '啟用 Dependency graph、Dependabot alerts 與 Dependabot security updates，接收漏洞通知和修正 PR。為了個別判斷緊急程度，請關閉 Grouped security updates，也不要在 YAML 中將安全性更新分組。檢查變更和 CI 結果後手動合併。',
+            '使用 Dependabot version updates 每週將一般更新集中在一個 PR，減少審查工作。以下 .github/dependabot.yml 範例將 GitHub Actions 一般更新的待處理 PR 限制為一個。',
+            { code: dependabotExample },
+            'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
           ],
         },
         {
@@ -1775,7 +1804,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: '릴리스 보호하기',
           paragraphs: [
             '릴리스 태그는 기본 브랜치의 커밋에 붙여 주세요. 기본 브랜치에 없는 커밋을 가리키는 태그의 릴리스는 관리자의 확인을 기다립니다.',
-            '저장소에 쓰기 권한이 있는 사람은 누구나 푸시할 수 있습니다. 이 플랫폼은 기본 브랜치에 룰셋을 설정해 병합 전에 풀 리퀘스트를 필수로 하고 강제 푸시와 삭제를 막을 것을 권합니다. 이렇게 하면 실수로 한 직접 푸시처럼 작성자가 의도하지 않은 변경이 기본 브랜치에 들어가지 않고, 모든 변경이 풀 리퀘스트로 남습니다. 승인 인원은 묻지 않습니다. 혼자 개발한다면 필요한 승인 수를 0으로 하고, 이 룰셋에 우회 목록을 두지 마세요. 룰셋을 우회하지 않고 자신의 풀 리퀘스트를 병합할 수 있습니다. 협업자가 있다면 승인도 필수로 해 주세요. 리뷰는 GitHub가 기본 브랜치에 적용하는 룰셋 규칙을 읽으므로, 여러 룰셋에 나눈 규칙, 브랜치 이름으로 지정한 룰셋, 조직의 룰셋도 셉니다. 기존 방식의 브랜치 보호 규칙은 세지 않습니다. 이 설정들은 게재 조건이 아닙니다. 당신의 계정으로 풀 리퀘스트를 열고 병합할 수 있는 사람은 막지 못합니다. 이에 대해 이 플랫폼은 게재 조건과, 의심스러운 릴리스가 관리자의 확인을 기다리게 하는 검사에 의존합니다.',
+            '아래 설정은 게재에 필수인 조건이 아닌 권장 사항입니다.',
+            '기본 브랜치 룰셋에서 풀 리퀘스트(PR)를 필수로 지정하고 강제 푸시와 삭제를 차단하세요. 혼자 개발할 때는 필수 승인 수를 0으로 설정하고 우회 권한을 부여하지 않아도 자신의 PR을 병합할 수 있습니다. 공동 개발 시에는 승인을 요구하세요. 심사에서는 조직 규칙과 브랜치 이름으로 지정한 규칙을 포함해 적용되는 룰셋을 종합합니다. 승인 수와 기존 브랜치 보호 규칙은 제외합니다. 다른 사람이 내 계정으로 PR을 병합할 수도 있으므로 의심스러운 릴리스는 관리자가 확인합니다.',
+            '취약점 알림과 수정 PR을 받으려면 Dependency graph, Dependabot alerts, Dependabot security updates를 켜세요. 긴급성을 개별적으로 판단하려면 Grouped security updates를 끄고 YAML에서도 보안 업데이트를 그룹화하지 마세요. 변경 사항과 CI 결과를 검토한 후 직접 병합하세요.',
+            'Dependabot version updates로 일반 업데이트를 매주 하나의 PR로 묶어 검토 부담을 줄이세요. 다음 .github/dependabot.yml 예시는 GitHub Actions의 일반 업데이트에 대해 열린 PR을 하나로 제한합니다.',
+            { code: dependabotExample },
+            'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
           ],
         },
         {
@@ -2164,7 +2198,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'Proteger suas versões',
           paragraphs: [
             'Crie a tag de cada versão em um commit do branch padrão. Uma versão cuja tag aponta para um commit fora do branch padrão aguarda a confirmação de um administrador.',
-            'Qualquer pessoa com permissão de escrita no repositório pode fazer push nele. Esta plataforma recomenda um ruleset para o branch padrão que exija um pull request antes do merge e bloqueie o push forçado e a exclusão, para que mudanças que você não pretendia, como um push direto por engano, não cheguem ao branch padrão e toda mudança fique registrada como pull request. O número de aprovações exigidas não importa. Se você desenvolve sozinho, defina as aprovações exigidas como 0 e não adicione bypass a esse ruleset. Assim você pode mesclar seus próprios pull requests sem contornar o ruleset. Se você trabalha com colaboradores, exija também aprovações. A revisão lê as regras de rulesets que o GitHub aplica ao branch padrão, então regras divididas entre rulesets, rulesets que apontam para o branch pelo nome e rulesets da organização também contam. As regras clássicas de proteção de branch não contam. Essas configurações não são condições de listagem. Elas não impedem quem consegue abrir e mesclar pull requests com a sua conta. Para isso, esta plataforma conta com as condições de listagem e com as verificações que fazem versões suspeitas aguardarem a confirmação de um administrador.',
+            'Estas configurações são opcionais para a listagem.',
+            'No branch padrão, use um ruleset que exija pull requests (PRs) e bloqueie pushes forçados e exclusão. Se trabalhar sozinho, exija zero aprovações e não permita exceções para poder mesclar seus PRs. Em equipe, exija aprovação. A análise combina os rulesets aplicáveis, inclusive os da organização e os definidos por nome de branch. Ela desconsidera o número de aprovações e a proteção clássica de branches. Como alguém com acesso à sua conta ainda pode mesclar PRs, um administrador verifica versões suspeitas.',
+            'Ative Dependency graph, Dependabot alerts e Dependabot security updates para receber alertas de vulnerabilidades e PRs de correção. Para avaliar cada urgência, desative Grouped security updates e não agrupe atualizações de segurança no YAML. Revise as alterações e os resultados da CI antes de mesclar manualmente.',
+            'Agrupe as atualizações rotineiras do Dependabot version updates em um PR semanal para reduzir o trabalho de revisão. Este exemplo de .github/dependabot.yml limita o GitHub Actions a um PR de atualização de versão aberto.',
+            { code: dependabotExample },
+            'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
           ],
         },
         {
@@ -2564,7 +2603,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           heading: 'Proteger tus versiones',
           paragraphs: [
             'Crea la etiqueta de cada versión en un commit de la rama predeterminada. Una versión cuya etiqueta apunta a un commit fuera de la rama predeterminada espera la confirmación de un administrador.',
-            'Cualquier persona con permiso de escritura en el repositorio puede hacer push en él. Esta plataforma recomienda un ruleset para la rama predeterminada que exija un pull request antes de fusionar y bloquee el push forzado y la eliminación, para que los cambios que no pretendías, como un push directo por error, no lleguen a la rama predeterminada y todo cambio quede registrado como pull request. El número de aprobaciones requeridas no importa. Si desarrollas solo, establece las aprobaciones requeridas en 0 y no añadas bypass a ese ruleset. Así puedes fusionar tus propios pull requests sin saltarte el ruleset. Si trabajas con colaboradores, exige también aprobaciones. La revisión lee las reglas de rulesets que GitHub aplica a la rama predeterminada, así que también cuentan las reglas repartidas entre varios rulesets, los rulesets que apuntan a la rama por su nombre y los rulesets de la organización. Las reglas clásicas de protección de rama no cuentan. Estos ajustes no son condiciones de publicación. No detienen a quien puede abrir y fusionar pull requests con tu cuenta. Para eso, esta plataforma se apoya en las condiciones de publicación y en las comprobaciones que hacen que las versiones sospechosas esperen la confirmación de un administrador.',
+            'Estas opciones son recomendaciones y no son requisitos de publicación.',
+            'En la rama predeterminada, usa un ruleset que exija solicitudes de incorporación de cambios (PR) y bloquee los envíos forzados y la eliminación. Si trabajas sin colaboradores, exige cero aprobaciones y no permitas excepciones para poder fusionar tus PR. En equipo, exige aprobación. La revisión combina los rulesets aplicables, incluidos los de la organización y los asignados por nombre de rama. No cuenta las aprobaciones ni la protección clásica de ramas. Como alguien con acceso a tu cuenta aún podría fusionar PR, un administrador revisa las versiones sospechosas.',
+            'Activa Dependency graph, Dependabot alerts y Dependabot security updates para recibir alertas de vulnerabilidades y PR de corrección. Para evaluar cada urgencia, desactiva Grouped security updates y evita agrupar actualizaciones de seguridad en YAML. Revisa los cambios y los resultados de CI antes de fusionar manualmente.',
+            'Agrupa las actualizaciones habituales de Dependabot version updates en un PR semanal para reducir el trabajo de revisión. Este ejemplo de .github/dependabot.yml limita a uno los PR abiertos de actualización de versiones de GitHub Actions.',
+            { code: dependabotExample },
+            'https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference',
           ],
         },
         {

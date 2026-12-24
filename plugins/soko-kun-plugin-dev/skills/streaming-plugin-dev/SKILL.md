@@ -44,8 +44,8 @@ Before planning, tell the author the following and confirm that it matches their
 
 ### 2. Scaffold
 
-- The repository is created from obs-plugintemplate with its known problems fixed. Otherwise a tag such as `v1.0.0` creates no release.
-- CI passes on all three operating systems.
+- Fix known obs-plugintemplate issues so tags like `v1.0.0` create releases. Check CI on all three operating systems.
+- Offer the optional Dependabot setup in the listing guide. Apply only with author approval.
 
 ### 3. Implement
 
