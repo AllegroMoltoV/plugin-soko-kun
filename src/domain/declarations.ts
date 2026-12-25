@@ -14,10 +14,7 @@ export interface Declarations {
 
 // 項目の誤り。誤った項目は申告なし (null) として扱い、掲載は止めない。作者の文字列は含めない。
 export type DeclarationNotice =
-  | 'paid_features_invalid'
-  | 'paid_services_invalid'
-  | 'restricted_assets_invalid'
-  | 'support_url_invalid';
+  'paid_features_invalid' | 'paid_services_invalid' | 'restricted_assets_invalid' | 'support_url_invalid';
 
 export interface StoredDeclarations extends Declarations {
   notices: DeclarationNotice[];
