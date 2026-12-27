@@ -11,12 +11,10 @@ import {
   judgeByRules,
   llmCriteriaFor,
   llmFiles,
-  localIncludes,
   MAX_LLM_README_CHARS,
   mergeFindings,
   networkFiles,
   type RepositorySnapshot,
-  testSources,
 } from '../review/rules';
 import { getPluginViewByInternalId } from './catalog';
 import { parseDeclarations, readDeclarations, type StoredDeclarations } from './declarations';
@@ -25,27 +23,21 @@ import { isDebugAsset, OS_VALUES } from './metadata';
 import { readReleaseNotesHits } from './release-notes';
 import { MAX_REVIEW_ATTEMPTS } from './status';
 
-// ci-scenario-tests の判定のために、規則だけが読むテストのソースの上限。テストの本体と、include をたどった補助のヘッダー
-// 2 段の分。LLM には渡さない。
-const MAX_TEST_SOURCES = 3;
-// レビューのファイルの収集の外部呼び出しの上限。ファイルの一覧 1、ワークフロー 6、README 1、CMakeLists.txt 1、
-// ビルドの設定の cmake 2、vcpkg.json 1、CONTRIBUTING 1、PR テンプレート 1、Issue テンプレート 2、
-// 既定のブランチの名前を得るリポジトリの取得 1 と既定のブランチの規則 1、テストのソース MAX_TEST_SOURCES の合計。
-export const REVIEW_FILES_COST = 18 + MAX_TEST_SOURCES;
-// 1 件の検査の外部呼び出しの上限。宣言ファイル 1、差分 1、タグのコミットの位置 1、レビューのファイルの収集、LLM 1 の合計。
-// 4 件に、版のタグの時点のライセンスの取得の 1 件を足す。
-export const RELEASE_CHECK_COST = 5 + REVIEW_FILES_COST;
 const MAX_DIFF_CHARS = 24_000;
 const MAX_FILE_BYTES = 32 * 1024;
 // README は no-security-bypass と no-terminal-paste が全文を照合するため、大きな上限で読む。LLM には先頭だけを渡す
 // (MAX_LLM_README_CHARS)。この上限を超える README は読めなかったものとし、規則が重大の指摘にする。
 export const MAX_README_BYTES = 128 * 1024;
-// LLM に渡すファイルの合計の上限。README は LLM に渡す分だけを数え、規則だけが読むテストのソースは数えない。
+// レビュー用の合計文字数。README は LLM に渡す部分だけを数える。
 const MAX_TOTAL_CHARS = 60_000;
 const MAX_WORKFLOWS = 6;
 const MAX_COMPILER_FILES = 2;
 const MAX_ISSUE_TEMPLATES = 2;
 export const MAX_CONFIG_BYTES = 16 * 1024;
+// ファイル一覧、README、CMakeLists.txt、vcpkg.json、既定ブランチとその規則に各1件を使う。
+export const REVIEW_FILES_COST = 6 + MAX_WORKFLOWS + MAX_COMPILER_FILES + MAX_ISSUE_TEMPLATES;
+// 宣言、差分、タグの位置、LLM、ライセンスに各1件を使う。
+export const RELEASE_CHECK_COST = 5 + REVIEW_FILES_COST;
 
 interface PendingRow {
   github_release_id: number;
@@ -338,23 +330,6 @@ export async function collectReviewFiles(
   const plan = reviewFilePlan(paths);
   for (const path of plan.fetch) await fetch(path);
   unreadFiles.push(...plan.skipped);
-  // テストのソースは、テストの本体から #include "..." をたどって読む。libobs の初期化は補助のヘッダーに置かれることが多いため。
-  // 規則だけが読み、LLM に渡す合計に数えない。読まなかった候補は未読に数えない (判定の材料の候補にすぎないため)。
-  const candidates = testSources(paths);
-  const queue: string[] = [];
-  const seen = new Set<string>();
-  let fetchedSources = 0;
-  while (fetchedSources < MAX_TEST_SOURCES) {
-    const next = queue.shift() ?? candidates.find((path) => !seen.has(path));
-    if (next === undefined) break;
-    if (seen.has(next)) continue;
-    seen.add(next);
-    fetchedSources += 1;
-    const text = await read(next, MAX_FILE_BYTES);
-    if (text === null || text === 'unread') continue;
-    files.push({ path: next, content: text });
-    queue.push(...localIncludes(next, text, paths).filter((path) => !seen.has(path)));
-  }
   let branchRules: CollectedFiles['branchRules'];
   try {
     const branch = defaultBranch ?? (await github.getRepo(owner, repo)).default_branch;
@@ -389,8 +364,6 @@ export function reviewFilePlan(paths: string[]): { fetch: string[]; skipped: str
     ...first(['CMakeLists.txt']),
     ...compiler.slice(0, MAX_COMPILER_FILES),
     ...first(['vcpkg.json']),
-    ...first(['CONTRIBUTING.md', '.github/CONTRIBUTING.md']),
-    ...first(['.github/PULL_REQUEST_TEMPLATE.md', '.github/pull_request_template.md']),
     ...templates.slice(0, MAX_ISSUE_TEMPLATES),
   ];
   const skipped = [

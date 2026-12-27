@@ -100,15 +100,6 @@ export const CRITERIA: Criterion[] = [
     fix: 'Build the release files from source in the GitHub Actions job that creates the release.',
   },
   {
-    id: 'ci-scenario-tests',
-    kind: 'criterion',
-    judgedBy: 'rule',
-    title: 'Tests exercise the plugin in real use scenarios',
-    // 依頼者の決定 (2026-11-15): libobs を画面なしで初期化してプラグインを読み込むテストも満たす。LLM の判定が回によって
-    // 分かれたため、同じ日にルールの判定に移した。
-    fix: 'If your CI already starts OBS from a script, this check may miss it. Otherwise, test the built plugin by starting OBS Studio with it installed or loading the module in a headless libobs test. Check the output of a plugin feature.',
-  },
-  {
     id: 'no-security-bypass',
     kind: 'criterion',
     judgedBy: 'rule',
@@ -220,13 +211,6 @@ export const CRITERIA: Criterion[] = [
     judgedBy: 'rule',
     title: 'Agent and editor settings are not committed unless intended',
     fix: 'If you did not mean to publish them, remove agent and editor settings such as CLAUDE.md, AGENTS.md, .claude/, .codex/, .cursor/, .windsurf/, .vscode/, .vs/, and .idea/ from the repository and add them to .gitignore. The checks read these files like any other file, so they can cause findings or administrator reviews you did not expect. No action is needed if you share them on purpose, such as an AGENTS.md for contributors or .vscode/extensions.json and launch.json.',
-  },
-  {
-    id: 'contribution-compliance',
-    kind: 'recommendation',
-    judgedBy: 'rule',
-    title: 'Contributors agree to the license and sign off',
-    fix: 'Ask contributors for DCO sign-off and license agreement in CONTRIBUTING.md.',
   },
   {
     id: 'reuse-compliance',
