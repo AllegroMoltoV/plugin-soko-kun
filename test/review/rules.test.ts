@@ -255,7 +255,7 @@ it.each([
   "Start-Process -FilePath 'obs64.exe'",
   "$exe = 'obs64.exe'; Start-Process -FilePath $exe",
   '# obs64.exe',
-])('動作試験の書き方に依存せずCIの権限不足を指摘する %s', (command) => {
+])('動作試験の書き方に依存せずCIの過剰な権限を指摘する %s', (command) => {
   const flow = [
     'permissions: write-all',
     'jobs:',
@@ -265,9 +265,12 @@ it.each([
     '        run: |',
     `          ${command}`,
   ].join('\n');
-  const input = snapshot({ '.github/workflows/build.yaml': flow });
+  const input = snapshot({ '.github/workflows/build.yaml': flow }, ['.github/dependabot.yml']);
   const findings = judgeByRules(input);
-  expect(result(findings, 'ci-hardening')).toBe('not_met');
+  expect(findings.find((item) => item.id === 'ci-hardening')).toMatchObject({
+    result: 'not_met',
+    explanation: expect.stringContaining('write-all'),
+  });
   expect(findings.map((item) => item.id)).not.toContain('ci-scenario-tests');
 });
 
