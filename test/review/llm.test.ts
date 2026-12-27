@@ -154,10 +154,13 @@ describe('reviewView', () => {
       findings: [
         { id: 'resource-raii', result: 'not_met', serious: false, explanation: '', evidence: [] },
         { id: 'ci-hardening', result: 'not_met', serious: false, explanation: '', evidence: [] },
+        { id: 'ci-scenario-tests', result: 'not_met', serious: false, explanation: '', evidence: [] },
+        { id: 'contribution-compliance', result: 'not_met', serious: false, explanation: '', evidence: [] },
       ],
       unreadFiles: [],
     });
     expect(view.findings.map((finding) => finding.id)).toEqual(['ci-hardening']);
+    expect(view.summary).toEqual({ serious: 0, notMet: 1, recommendations: 0 });
   });
 });
 

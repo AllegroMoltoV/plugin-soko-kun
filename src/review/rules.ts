@@ -247,27 +247,6 @@ function installLocation(snapshot: RepositorySnapshot): Finding {
   );
 }
 
-function contributionCompliance(snapshot: RepositorySnapshot): Finding {
-  const id = 'contribution-compliance';
-  const docs = snapshot.files.filter((entry) => /(^|\/)CONTRIBUTING\.md$|pull_request_template\.md$/i.test(entry.path));
-  const hits = docs.flatMap((doc) =>
-    matchingLines(doc.content, /\bDCO\b|Developer Certificate of Origin|Signed-off-by|sign-?off/i).map(({ line }) =>
-      at(doc.path, line),
-    ),
-  );
-  if (hits.length > 0) return finding(id, 'met', 'Checked by rules: contributors are asked for a DCO sign-off.', hits);
-  if (docs.length === 0 && snapshot.truncated)
-    return finding(id, 'unclear', 'Checked by rules: the repository file list was too large to read in full.');
-  return finding(
-    id,
-    'not_met',
-    docs.length === 0
-      ? 'Checked by rules: the repository has no CONTRIBUTING.md or pull request template.'
-      : 'Checked by rules: CONTRIBUTING.md and the pull request template do not ask for a DCO sign-off.',
-    docs.map((doc) => ({ file: doc.path })),
-  );
-}
-
 function hermeticBuild(snapshot: RepositorySnapshot): Finding {
   const id = 'hermetic-build';
   const flows = workflows(snapshot);
@@ -491,11 +470,9 @@ export function judgeByRules(snapshot: RepositorySnapshot): Finding[] {
     cpuCompatibility(snapshot),
     userVerificationGuide(snapshot),
     installLocation(snapshot),
-    contributionCompliance(snapshot),
     hermeticBuild(snapshot),
     repositoryProtection(snapshot),
     agentEditorConfig(snapshot),
-    ciScenarioTests(snapshot),
     crashReportPrivacy(snapshot),
   ];
   return findings.filter((entry): entry is Finding => entry !== null);
@@ -507,7 +484,7 @@ export function llmCriteriaFor(snapshot: RepositorySnapshot): string[] {
   return LLM_CRITERIA.map((criterion) => criterion.id).filter((id) => !(ruled && id === 'crash-report-privacy'));
 }
 
-// LLM に渡すファイル。規則だけが読むビルドの設定、vcpkg.json、CONTRIBUTING は渡さない。
+// LLM に渡すファイルから規則専用のビルド設定を除く。
 // README は規則が全文を照合するために大きな上限で読むため、LLM には先頭の MAX_LLM_README_CHARS 文字だけを渡す。
 export function llmFiles(snapshot: RepositorySnapshot): RepositorySnapshot['files'] {
   const doc = readme(snapshot);
@@ -587,241 +564,6 @@ export function computeFacts(snapshot: RepositorySnapshot, ruled: Finding[]): st
   lines.push(`Notice files: ${notices.length > 0 ? notices.map(clean).join(', ') : 'none'}`);
   lines.push(`Results of the rule-based items: ${ruled.map((entry) => `${entry.id}=${entry.result}`).join(', ')}`);
   return lines.join('\n');
-}
-
-// ci-scenario-tests の判定。ビルドが通るだけで動作しないプラグインを見分けるため、CI のワークフローが OBS Studio を
-// 起動するか、ワークフローがテストを実行し、かつテストのソースが libobs を初期化してモジュールを読み込むことを求める。
-// xvfb-run は画面の無い実行を示すだけで、OBS Studio の起動を示さない。テストが機能の結果を確かめているかは見ない。
-// ワークフローから呼ぶスクリプト (.github/scripts など) の中の起動は読まない (2026-11-15 依頼者の判断。外部呼び出しの予算のため)。
-const TEST_SOURCE = /\.(c|cc|cpp|cxx|h|hpp|py)$/i;
-const TEST_DIR = /(^|\/)[^/]*(test|integration|scenario|e2e)[^/]*(\/|$)/i;
-const THIRD_PARTY = /(^|\/)(\.deps|build[^/]*|vendor|third[_-]?party|external|deps)\//i;
-const LIBOBS_INIT = /\b(obs_startup|obs_load_module|obs_init_module|obs_reset_video)\s*\(/;
-// テストの実行ファイルは変数で起動されることが多い (例: "${integration}")。そのため、テストに関わる語を含む行も実行の行に数える。
-const TEST_RUN = /\b(ctest|pytest|npm (run )?test|cargo test|make test)\b|integration|scenario|e2e/i;
-// OBS Studio を起動する形だけに当てる。OBS を起動すれば、それ自体がプラグインを読み込む実行になるため、
-// テストを実行する行を別に求めない。そのかわり、OBS.app のコピーや署名の確認、obs --version、
-// flatpak install、apt-get install obs-studio のような起動ではない言及は当てない。
-const OBS_LAUNCH: RegExp[] = [
-  /\bobs64\.exe\b/i,
-  /\bOBS\.app\/Contents\/MacOS\/OBS\b/,
-  /\bflatpak\s+run\s+(?:\S+\s+)*com\.obsproject\.Studio\b/i,
-  // Linux の obs をオプション付きで起動する行。短い形式は -m (--multi) と -p (--portable) だけを数える。
-  // OBS Studio の短い形式は -m・-p・-h・-V の 4 つで (frontend/obs-main.cpp)、-h と -V は表示だけのため。
-  /(?:^|[\s;&|("'/])obs\s+--[a-z]/i,
-  /(?:^|[\s;&|("'/])obs\s+-[mp]\b/,
-];
-// 同じコマンドにあれば起動とみなさない語。ファイルの操作、署名や情報の確認、版と使い方の表示。
-const OBS_NOT_LAUNCH =
-  /\b(?:copy|cp|mv|move|xcopy|robocopy|copy-item|move-item|remove-item|rm|test-path|get-item|ls|dir|codesign|spctl|plutil|defaults|ditto)\b|--version\b|--help\b/i;
-const LOCAL_INCLUDE = /^\s*#\s*include\s*"([^"]+)"/gm;
-
-// テストのソースの候補。パスに integration か e2e を含むものを先にする。
-export function testSources(paths: string[]): string[] {
-  const priority = (path: string) => Number(!/integration|e2e/i.test(path));
-  return paths
-    .filter((path) => TEST_SOURCE.test(path) && TEST_DIR.test(path) && !THIRD_PARTY.test(path))
-    .sort((a, b) => priority(a) - priority(b) || a.localeCompare(b));
-}
-
-// ソースの #include "..." のうち、一覧にあるファイル。libobs の初期化は補助のヘッダーに置かれることが多いため、たどって読む。
-export function localIncludes(path: string, content: string, paths: string[]): string[] {
-  const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
-  const known = new Set(paths);
-  const result: string[] = [];
-  for (const match of content.matchAll(LOCAL_INCLUDE)) {
-    const parts: string[] = [];
-    for (const part of `${dir}${match[1]}`.split('/')) {
-      if (part === '..') parts.pop();
-      else if (part !== '.' && part !== '') parts.push(part);
-    }
-    const resolved = parts.join('/');
-    if (known.has(resolved) && !result.includes(resolved)) result.push(resolved);
-  }
-  return result;
-}
-
-type RunLine = { text: string; origins: { offset: number; line: number }[] };
-type RunStep = { shell?: string; lines: RunLine[] };
-
-function scalarValue(value: string): string {
-  const quoted = /^(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)")\s*(?:#.*)?$/.exec(value);
-  return quoted?.[1]?.replaceAll("''", "'") ?? quoted?.[2]?.replace(/\\(["\\])/g, '$1') ?? value;
-}
-
-// YAML 1.2.2 §8.1.3。空行や深い字下げを挟まず、通常の行が連続する箇所だけを空白でつなぐ。
-// 末尾の改行数はコマンドの判定に影響しない。
-function runBody(rows: string[], start: number, keyIndent: number, header: string) {
-  const lines: RunLine[] = [];
-  const width = header.match(/[1-9]/)?.[0];
-  let base = width ? keyIndent + Number(width) : undefined;
-  let previousNormal = false;
-  let i = start;
-  for (; i < rows.length; i++) {
-    const row = rows[i] ?? '';
-    const indent = row.search(/\S/);
-    if (indent < 0) {
-      previousNormal = false;
-      continue;
-    }
-    if (indent <= keyIndent) break;
-    base ??= indent;
-    const normal = indent === base;
-    const previous = lines.at(-1);
-    if (header.startsWith('>') && previous && previousNormal && normal) {
-      previous.origins.push({ offset: previous.text.length + 1, line: i + 1 });
-      previous.text += ` ${row.slice(indent)}`;
-    } else {
-      lines.push({ text: row.slice(indent), origins: [{ offset: 0, line: i + 1 }] });
-    }
-    previousNormal = normal;
-  }
-  return { lines, next: i };
-}
-
-// shell は run の後にも書けるため、ステップを読み終えてからコマンドを解釈する。
-function* runSteps(content: string): Generator<RunStep> {
-  const rows = content.split(/\r?\n/);
-  let step: RunStep = { lines: [] };
-  let keyIndent = -1;
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i] ?? '';
-    if (/^\s*(?:#|$)/.test(row)) continue;
-    const item = /^(\s*)-\s+/.exec(row);
-    const indent = row.search(/\S/);
-    if (indent < keyIndent || (item && indent === keyIndent)) {
-      if (step.lines.length) yield step;
-      step = { lines: [] };
-      keyIndent = -1;
-    }
-    if (item && keyIndent < 0) keyIndent = item[0].length;
-    const key = item ? item[0].length : indent;
-    const field = /^(run|shell):\s+(.*)$/.exec(row.slice(key));
-    if (!field || (keyIndent >= 0 && key !== keyIndent)) continue;
-    keyIndent = key;
-    const value = field[2] ?? '';
-    if (field[1] === 'shell') {
-      step.shell = scalarValue(value).split(/\s+#/, 1)[0]?.trim().toLowerCase() ?? '';
-    } else if (/^[|>]/.test(value)) {
-      const body = runBody(rows, i + 1, key, value.split(/\s/, 1)[0] ?? '');
-      step.lines = body.lines;
-      i = body.next - 1;
-    } else {
-      step.lines = [{ text: scalarValue(value), origins: [{ offset: 0, line: i + 1 }] }];
-    }
-  }
-  if (step.lines.length) yield step;
-}
-
-function isPowerShell(shell: string | undefined, text: string): boolean {
-  if (shell === 'pwsh' || shell === 'powershell') return true;
-  if (shell === 'bash') return false;
-  return text.includes('<#') || /^\s*(?:\$[\w:]+\s*=|(?:Write|Start|Get|Set|Invoke|Test)-[A-Za-z]+\b)/i.test(text);
-}
-
-// ブロックコメントを同じ長さの空白で置き換え、元の行を引くための位置を保つ。
-function scanCommand(text: string, powershell: boolean, inBlock: boolean) {
-  const escapeChar = powershell ? '`' : '\\';
-  const commands: { code: string; offset: number }[] = [];
-  let offset = 0;
-  let start = 0;
-  let code = '';
-  let quote = '';
-  let i = 0;
-  for (; i < text.length; i++) {
-    const char = text[i];
-    if (inBlock || (powershell && !quote && text.startsWith('<#', i))) {
-      const end = text.indexOf('#>', inBlock ? i : i + 2);
-      inBlock = end < 0;
-      if (inBlock) break;
-      code += text.slice(start, i) + ' '.repeat(end + 2 - i);
-      start = end + 2;
-      i = start - 1;
-    } else if (quote !== "'" && char === escapeChar) {
-      i++;
-    } else if (quote) {
-      if (char === quote) {
-        quote = '';
-        if (powershell && text[i + 1] === '#') {
-          i++;
-          break;
-        }
-      }
-    } else if (char === '"' || char === "'") {
-      quote = char;
-    } else if (char === '#' && (i === start || /[\s;&|()]/.test(text.charAt(i - 1)))) {
-      break;
-    } else if (char === ';' || char === '|' || char === '&') {
-      // 2>&1、<&0、&>file、>|file のリダイレクトはコマンドを分けない。
-      if (char === '&' && (text[i - 1] === '>' || text[i - 1] === '<' || text[i + 1] === '>')) continue;
-      if (char === '|' && text[i - 1] === '>') continue;
-      commands.push({ code: code + text.slice(start, i), offset });
-      code = '';
-      start = i + 1;
-      offset = start;
-    }
-  }
-  commands.push({ code: code + text.slice(start, i), offset });
-  return { commands, inBlock };
-}
-
-function ciScenarioTests(snapshot: RepositorySnapshot): Finding {
-  const id = 'ci-scenario-tests';
-  const candidates = new Set(testSources(snapshot.paths));
-  const sources = snapshot.files.filter((entry) => candidates.has(entry.path));
-  const runs: Evidence[] = [];
-  const obs: Evidence[] = [];
-  for (const flow of workflows(snapshot)) {
-    for (const step of runSteps(flow.content)) {
-      let inBlock = false;
-      for (const { text, origins } of step.lines) {
-        const scanned = scanCommand(text, inBlock || isPowerShell(step.shell, text), inBlock);
-        inBlock = scanned.inBlock;
-        let origin = 0;
-        for (const { code, offset } of scanned.commands) {
-          const test = TEST_RUN.exec(code);
-          const launch = !OBS_NOT_LAUNCH.test(code) && OBS_LAUNCH.map((pattern) => pattern.exec(code)).find(Boolean);
-          if (!test && !launch) continue;
-          // Linux の obs の正規表現には直前の区切り文字も含まれる。
-          const position =
-            offset + (launch ? launch.index + (/^[\s("'/]obs\s/i.test(launch[0]) ? 1 : 0) : (test?.index ?? 0));
-          while (position >= (origins[origin + 1]?.offset ?? Infinity)) origin++;
-          const line = origins[origin]?.line;
-          if (line !== undefined) (launch ? obs : runs).push(at(flow.path, line));
-        }
-      }
-    }
-  }
-  const init = sources.flatMap((entry) =>
-    matchingLines(entry.content, LIBOBS_INIT).map(({ line }) => at(entry.path, line)),
-  );
-  if (obs.length > 0) {
-    return finding(id, 'met', 'Checked by rules: a workflow starts the OBS Studio executable.', obs.slice(0, 2));
-  }
-  if (runs.length > 0 && init.length > 0) {
-    return finding(
-      id,
-      'met',
-      'Checked by rules: a workflow runs tests, and a test source starts libobs or loads a module.',
-      [runs[0] as Evidence, ...init.slice(0, 2)],
-    );
-  }
-  if (snapshot.truncated || unreadWorkflows(snapshot)) {
-    return finding(
-      id,
-      'unclear',
-      'Checked by rules: the repository file list or some workflows could not be read in full.',
-    );
-  }
-  const read = sources.map((entry) => entry.path).join(', ') || 'none';
-  return finding(
-    id,
-    'not_met',
-    runs.length === 0
-      ? 'Checked by rules: We could not identify an OBS Studio launch or a recognized test command in the workflows we inspected. We do not check called scripts for OBS startup.'
-      : `Checked by rules: We found a test-related workflow line but could not confirm an OBS Studio launch in the workflows or a libobs initialization or module load in the test sources we inspected (${read}). We do not check called scripts for OBS startup.`,
-    runs.slice(0, 2),
-  );
 }
 
 // 通信の API の検出の結果の事実。行の文字列はリポジトリのコードから取ったデータで、1 行に収める。

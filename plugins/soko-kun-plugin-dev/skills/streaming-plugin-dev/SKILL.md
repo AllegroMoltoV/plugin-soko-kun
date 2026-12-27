@@ -60,7 +60,7 @@ Before planning, tell the author the following and confirm that it matches their
 
 ### 5. Test in CI
 
-- A CI test loads the plugin into libobs, checks its output on each declared operating system, and fails without the feature under test (`ci-scenario-tests`). [templates/](templates/) has a starting point.
+- A CI test loads the plugin into libobs, checks its output on each declared operating system, and fails without the feature under test. [templates/](templates/) has a starting point.
 - Before the first listed release, workflows use least-privilege permissions and actions pinned to commit SHAs. Later workflow changes hold the next release for an administrator (`ci-hardening`, `diff-workflow-changed`).
 
 ### 6. Release

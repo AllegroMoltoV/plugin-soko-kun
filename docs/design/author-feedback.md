@@ -118,15 +118,15 @@ sequenceDiagram
             "summary": { "serious": 0, "notMet": 1, "recommendations": 1 },
             "findings": [
               {
-                "id": "ci-scenario-tests",
+                "id": "ci-hardening",
                 "kind": "criterion",
                 "result": "not_met",
                 "severity": "warning",
                 "judgedBy": "rule",
-                "title": "Tests exercise the plugin in real use scenarios",
-                "fix": "If your CI already starts OBS from a script, this check may miss it. Otherwise, test the built plugin by starting OBS Studio with it installed or loading the module in a headless libobs test. Check the output of a plugin feature.",
-                "references": ["https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md#ci-scenario-tests"],
-                "untrusted": { "explanation": "Checked by rules: We could not identify an OBS Studio launch or a recognized test command in the workflows we inspected. We do not check called scripts for OBS startup.", "evidence": [] }
+                "title": "CI runs with least privilege",
+                "fix": "Set minimal permissions in each workflow, pin actions to full commit SHAs, set persist-credentials: false, and add .github/dependabot.yml.",
+                "references": ["https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md#ci-hardening"],
+                "untrusted": { "explanation": "Checked by rules: Dependabot is not configured.", "evidence": [] }
               },
               {
                 "id": "crash-report-privacy",

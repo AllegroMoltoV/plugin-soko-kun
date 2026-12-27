@@ -8,10 +8,8 @@ import {
   judgeByRules,
   llmCriteriaFor,
   llmFiles,
-  localIncludes,
   mergeFindings,
   type RepositorySnapshot,
-  testSources,
 } from '../../src/review/rules';
 
 const SHA = 'a'.repeat(40);
@@ -100,7 +98,6 @@ describe('judgeByRules', () => {
     const findings = judgeByRules(snapshot({ '.github/workflows/build.yaml': goodWorkflow }, [], true));
     expect(result(findings, 'ci-hardening')).toBe('unclear');
     expect(result(findings, 'hermetic-build')).toBe('unclear');
-    expect(result(findings, 'contribution-compliance')).toBe('unclear');
     expect(findings.find((entry) => entry.id === 'crash-report-privacy')).toBeUndefined();
   });
 
@@ -142,16 +139,6 @@ describe('judgeByRules', () => {
     const none = snapshot({ 'README.md': '# Plugin\n\nCopy the files into Program Files.' });
     expect(result(judgeByRules(none), 'install-location')).toBe('not_met');
     expect(result(judgeByRules(none), 'user-verification-guide')).toBe('not_met');
-  });
-
-  it('contribution-compliance: CONTRIBUTING の DCO で決める', () => {
-    expect(
-      result(judgeByRules(snapshot({ 'CONTRIBUTING.md': 'Sign off every commit (DCO).' })), 'contribution-compliance'),
-    ).toBe('met');
-    expect(result(judgeByRules(snapshot({ 'CONTRIBUTING.md': 'Open a PR.' })), 'contribution-compliance')).toBe(
-      'not_met',
-    );
-    expect(result(judgeByRules(snapshot({})), 'contribution-compliance')).toBe('not_met');
   });
 
   it('hermetic-build: -latest のランナーは not_met', () => {
@@ -260,223 +247,31 @@ describe('README を読めなかったとき', () => {
   });
 });
 
-describe('ci-scenario-tests', () => {
-  const path = '.github/workflows/windows.yml';
-  const step = (body: string, libobs = false) => {
-    const files: Record<string, string> = {
-      [path]: ['name: test', 'on: push', 'jobs:', '  build:', '    runs-on: windows-2022', '    steps:', body].join(
-        '\n',
-      ),
-    };
-    if (libobs) files['tests/main.cpp'] = 'obs_startup("en-US", nullptr, nullptr);';
-    return judgeByRules(snapshot(files)).find((f) => f.id === 'ci-scenario-tests');
-  };
-  const folded = (style: string, lines: string[], libobs = false) =>
-    step(`      - shell: bash\n        run: ${style}\n          ${lines.join('\n          ')}`, libobs);
-
-  it.each(['>', '>-', '|', '|-'])('改行形式 %s に応じてコメントの終端を決める', (style) => {
-    const finding = folded(style, ['cmake --build build # skip', 'obs64.exe']);
-    if (style.startsWith('>')) expect(finding).toMatchObject({ result: 'not_met', evidence: [] });
-    else expect(finding).toMatchObject({ result: 'met', evidence: [{ file: path, lines: '10-10' }] });
-  });
-
-  it.each([
-    ['cmake --version &&', 'obs64.exe --portable'],
-    ['echo ok &&', 'obs --portable'],
-    ['echo ok # skip', '', 'obs64.exe'],
-    ['echo ok # skip', '  obs64.exe'],
-  ])('折り畳み後も起動名の元行を返す: %s', (...lines) => {
-    const n = 8 + lines.length;
-    expect(folded('>-', lines)?.evidence[0]?.lines).toBe(`${n}-${n}`);
-  });
-
-  const cmake = 'cmake -S . -B "C:\\build\\"';
-  it.each([
-    ['pwsh', `${cmake} # obs64.exe`, false],
-    ['pwsh', 'cmake -S . -B "C:\\build" # obs64.exe', false],
-    ['pwsh', `${cmake}; obs64.exe --portable # --version`, true],
-    ['bash', 'echo "a\\" # b"; obs --portable', true],
-  ] as const)('指定されたシェルで引用符を解釈する: %s %s', (shell, command, met) => {
-    for (const [body, line] of [
-      [`      - shell: ${shell}\n        run: ${command}`, 8],
-      [`      - run: |\n          ${command}\n        shell: ${shell}`, 8],
-    ] as const) {
-      expect(step(body)).toMatchObject(
-        met
-          ? { result: 'met', evidence: [{ file: path, lines: `${line}-${line}` }] }
-          : { result: 'not_met', evidence: [] },
-      );
-    }
-  });
-  it('コメント内のctestをlibobsの試験実行に数えない', () => {
-    expect(folded('>', ['echo ok # skip', 'ctest'], true)?.result).toBe('not_met');
-    expect(step(`      - shell: powershell\n        run: ${cmake} # ctest`, true)?.result).toBe('not_met');
-    expect(folded('>', ['echo ok &&', 'ctest'], true)?.evidence[0]?.lines).toBe('10-10');
-  });
-
-  it('前のステップのシェル指定を引き継がない', () => {
-    const body = [
-      '      - name: Configure',
-      `        run: ${cmake} # obs64.exe`,
-      '        shell: pwsh',
-      '      - run: echo "a\\" # b"; obs --portable',
-    ].join('\n');
-    expect(step(body)?.evidence).toEqual([{ file: path, lines: '10-10' }]);
-  });
-
-  const check = (run: string, truncated = false) =>
-    judgeByRules(
-      snapshot(
-        {
-          [path]: ['jobs:', '  build:', '    steps:', `      - run: ${run}`].join('\n'),
-          'tests/main.cpp': 'obs_startup("en-US", nullptr, nullptr);',
-        },
-        [],
-        truncated,
-      ),
-    ).find((entry) => entry.id === 'ci-scenario-tests');
-
-  it.each([
-    '|\n          # obs64.exe',
-    '|\n          # ctest',
-    '<# obs64.exe#> cmake --build build',
-    'cmake --build build <# ctest#>',
-    "'<# obs64.exe #> cmake --build build <# ctest #>'",
-    '|\n          Write-Host build <#\n          obs64.exe\n          #> <# ctest #>',
-    '|\n          <#\n          obs64.exe\n          ctest\n          #>',
-    'cmake --build build # obs64.exe',
-    'obs64.exe 2>&1 --version',
-    'obs64.exe &>log --help',
-    '$root = "C:\\" # obs64.exe',
-    'echo done\n      - name: obs64.exe # --version\n        run: cmake --build build',
-    '|\n          Write-Host "build"# obs64.exe',
-    'Write-Host "C:\\" # obs64.exe',
-    'Write-Host "C:\\" # "obs64.exe"',
-    'cmake --build build\n      # ctest',
-    "cmake --build build\n      - name: Don't publish # obs64.exe\n        run: echo done",
-    "'cmake --build build # obs64.exe'",
-    '"cmake --build build # ctest"',
-  ])('コメントを根拠に含めない: %s', (run) => {
-    expect(check(run)).toMatchObject({ result: 'not_met', evidence: [] });
-  });
-
-  it.each([
-    'obs64.exe --portable',
-    'obs64.exe --portable # launch',
-    '$root = "C:\\"; obs64.exe --portable # --version',
-    'echo "a\\" # b"; obs --portable',
-    '<# copy #> obs64.exe --portable <# --version #>',
-    'ctest <# obs64.exe #>',
-    'Write-Host "<#"; obs64.exe --portable',
-    'Write-Host "C:\\"; Write-Host " # build"; obs64.exe --portable',
-    'ctest # run tests',
-    `'echo "#"; obs64.exe --portable'`,
-    `echo '#'; ctest`,
-  ])('実行行の位置を保つ: %s', (run) => {
-    const finding = check(run);
-    expect(finding?.result).toBe('met');
-    expect(finding?.evidence[0]).toEqual({ file: path, lines: '4-4' });
-  });
-
-  it('複数行のrunで元の行番号と不完全な一覧の扱いを保つ', () => {
-    expect(check('|\n          echo "a\\" # b"; obs --portable')?.evidence[0]?.lines).toBe('5-5');
-    expect(check('|\n          cmake <# ctest\n          #> obs64.exe')?.evidence[0]?.lines).toBe('6-6');
-    expect(check('|\n          <#\n          ctest\n          #> obs64.exe')?.evidence[0]?.lines).toBe('7-7');
-    expect(check('|\n          <#\n          obs64.exe\n      - run: ctest')?.evidence[0]?.lines).toBe('7-7');
-    expect(check('|\n          # obs64.exe\n          ctest # run tests')?.evidence[0]).toEqual({
-      file: path,
-      lines: '6-6',
-    });
-    expect(check('cmake --build build # obs64.exe', true)?.result).toBe('unclear');
-  });
-
-  const workflow = [
+it.each([
+  './tests/portable.ps1',
+  'python tests/installed.py',
+  'cmake --build build',
+  "$exe = 'obs64.exe'",
+  "Start-Process -FilePath 'obs64.exe'",
+  "$exe = 'obs64.exe'; Start-Process -FilePath $exe",
+  '# obs64.exe',
+])('動作試験の書き方に依存せずCIの過剰な権限を指摘する %s', (command) => {
+  const flow = [
+    'permissions: write-all',
     'jobs:',
-    '  test:',
+    '  build:',
     '    steps:',
-    '      - run: |',
-    '          cmake --build build',
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: ワークフローのシェルの変数を、そのまま入力にしている。
-    '          xvfb-run -a "${integration}" "${plugin}"',
+    '      - shell: pwsh',
+    '        run: |',
+    `          ${command}`,
   ].join('\n');
-  const judge = (files: Record<string, string>) =>
-    judgeByRules(snapshot(files)).find((entry) => entry.id === 'ci-scenario-tests');
-
-  it('ワークフローがテストを実行し、テストのソースが libobs を初期化すれば met', () => {
-    expect(
-      judge({
-        '.github/workflows/test.yaml': workflow,
-        'tests/integration-test.cpp': '#include "env.hpp"\nint main() { return run(); }',
-        'tests/env.hpp': 'bool start() {\n  return obs_startup("en-US", nullptr, nullptr);\n}',
-      }),
-    ).toMatchObject({ result: 'met', evidence: [{ file: '.github/workflows/test.yaml' }, { file: 'tests/env.hpp' }] });
+  const input = snapshot({ '.github/workflows/build.yaml': flow }, ['.github/dependabot.yml']);
+  const findings = judgeByRules(input);
+  expect(findings.find((item) => item.id === 'ci-hardening')).toMatchObject({
+    result: 'not_met',
+    explanation: expect.stringContaining('write-all'),
   });
-
-  // 危険側: ビルドだけのリポジトリや、xvfb-run だけで OBS を読み込まないテストを met にすること。
-  it('ビルドだけのワークフローと、libobs を初期化しないテストは not_met', () => {
-    expect(
-      judge({ '.github/workflows/build.yaml': 'jobs:\n  b:\n    steps:\n      - run: cmake --build build' })?.result,
-    ).toBe('not_met');
-    expect(
-      judge({ '.github/workflows/test.yaml': workflow, 'tests/integration-test.cpp': 'int main() { return 0; }' })
-        ?.result,
-    ).toBe('not_met');
-  });
-
-  it('ワークフローで OBS Studio を起動すれば、テストを実行する行が無くても met', () => {
-    for (const line of [
-      'Start-Process -FilePath "$env:OBS_DIR\\bin\\64bit\\obs64.exe" -ArgumentList "--portable"',
-      'obs --startreplaybuffer --minimize-to-tray &',
-      'obs -p &',
-      'flatpak run com.obsproject.Studio --portable',
-      '"/Applications/OBS.app/Contents/MacOS/OBS" --portable',
-    ]) {
-      expect(
-        judge({ '.github/workflows/obs.yaml': `jobs:\n  o:\n    steps:\n      - run: ${line}` })?.result,
-        line,
-      ).toBe('met');
-    }
-  });
-
-  // 危険側: 起動ではない OBS の言及を、プラグインを読み込む実行とみなすこと。
-  it('OBS の導入、版の表示、OBS.app のコピーと署名の確認だけでは met にならない', () => {
-    for (const line of [
-      'sudo apt-get install -y obs-studio',
-      'flatpak install -y flathub com.obsproject.Studio',
-      '/usr/local/bin/obs --version',
-      'obs -V',
-      'cp -R /Volumes/OBS/OBS.app/Contents/MacOS/OBS /tmp/',
-      'codesign --verify /Applications/OBS.app/Contents/MacOS/OBS',
-      'Copy-Item obs64.exe build/',
-    ]) {
-      expect(
-        judge({ '.github/workflows/obs.yaml': `jobs:\n  o:\n    steps:\n      - run: ${line}` })?.result,
-        line,
-      ).toBe('not_met');
-    }
-  });
-
-  it('テストのソースは integration と e2e を先にし、依存のディレクトリのものは候補にしない', () => {
-    expect(
-      testSources([
-        'tests/unit-test.cpp',
-        'tests/integration-test.cpp',
-        'tests/e2e/main.py',
-        '.deps/obs-studio/test/test.c',
-        'build_x64/tests/x.cpp',
-      ]),
-    ).toEqual(['tests/e2e/main.py', 'tests/integration-test.cpp', 'tests/unit-test.cpp']);
-  });
-
-  it('include は相対のパスを解決し、一覧にあるファイルだけを返す', () => {
-    expect(
-      localIncludes(
-        'tests/a/main.cpp',
-        '#include "../common/env.hpp"\n#include "missing.hpp"\n#include <obs.h>\n  # include "./local.h"',
-        ['tests/common/env.hpp', 'tests/a/local.h'],
-      ),
-    ).toEqual(['tests/common/env.hpp', 'tests/a/local.h']);
-  });
+  expect(findings.map((item) => item.id)).not.toContain('ci-scenario-tests');
 });
 
 describe('LLM に渡す情報', () => {
