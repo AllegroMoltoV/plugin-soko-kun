@@ -6,7 +6,7 @@ tags: [obs-studio, obs-plugin, streaming, plugin-development, claude-code, githu
 
 # Developing and publishing an OBS Studio plugin
 
-Plugin Soko-kun (配信プラグイン倉庫くん) is a free catalog of open-source OBS Studio plugins that checks every release against its review criteria: https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md (in Japanese). `submit_plugin` in `check` mode ([references/soko-kun.md](references/soko-kun.md)) reports findings without registration. This skill states when the criteria must hold.
+Plugin Soko-kun (配信プラグイン倉庫くん) is a free catalog of open-source OBS Studio plugins that checks releases picked up from GitHub Latest against its review criteria: https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md (in Japanese). `submit_plugin` in `check` mode ([references/soko-kun.md](references/soko-kun.md)) reports findings without registration. This skill states when the criteria must hold.
 
 ## Tell the author this first
 
