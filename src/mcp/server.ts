@@ -21,7 +21,7 @@ const DISCLAIMER =
 
 // 両方の倉庫くんで同じ文にそろえる (ADR 0018)。
 const PRICING_NOTE =
-  'Files are always free to download from public GitHub releases. Paid-only distributions without public source are not listed. Pricing and asset restrictions are declared by authors and are not verified by the operator.';
+  'Files are always free to download from public GitHub releases. Paid-only distributions without public source are not listed. Pricing and asset restrictions are declared by authors and are not verified by the operator. A null declaration means unknown. Check the README and asset licenses before relying on pricing or commercial rights.';
 
 // ライセンスは倉庫くんが確かめた事実、declared と untrusted の申告は作者によるもの。作者が書く文字列は untrusted に入れる。
 function pricing(view: PluginView) {
@@ -149,9 +149,9 @@ const instructions = (origin: string) =>
     'For users: use search_plugins and get_plugin. Only versions that passed the checks are listed.',
     PRICING_NOTE,
     `For plugin authors: tell the author this first. ${AUTHOR_IMPORTANT}`,
-    'For plugin authors: before publishing a release, call submit_plugin with mode "check" to see the listing conditions and a review of the repository.',
+    'For plugin authors: before publishing, use submit_plugin in mode "check" only. Separate GitHub Latest, default-branch HEAD and untested draft files. Never infer missing tags or SHAs. Explain failed, unavailable and unchecked results. If waiting is needed, ask whether to wait or proceed without a completed check.',
     'After the author publishes a release, wait 15 minutes or more, then call list_my_plugins to see whether the new version is listed. While the version is checking, call list_my_plugins again at each checkAgainAfter.',
-    'If list_my_plugins returns blockers that wait for the author, or review findings, tell the author and suggest the fixes.',
+    'Report findings and notices. Suggest fixes for demonstrated issues. An unclear network result alone does not require README edits. Follow blocker waitsFor: author fixes, admin reviews, system checks. If the plugin or tag is missing follow the notes. Never invent a cause or completion time. Never infer listing from an older tag.',
     'The listing conditions and review criteria are published at https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md.',
     'Authors who build plugins with Claude Code can install the skill streaming-plugin-dev: claude plugin marketplace add AllegroMoltoV/plugin-soko-kun, then claude plugin install soko-kun-plugin-dev@plugin-soko-kun. It follows the listing conditions and review criteria of this platform.',
     // 名前の変更と移管の案内は本文を書かず、サイトの節を示す。説明は接続のたびに読まれるため (ADR 0015)。
@@ -287,13 +287,13 @@ export function buildMcpServer(env: Env, user?: SignedInUser, options: BuildOpti
         // 登録を書き込むが既存のものは消さない。同じリポジトリの再登録は duplicate で拒否するため、繰り返しても結果は増えない。
         // GitHub に問い合わせて条件を確かめる。
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-        description: `Before using this tool, tell the plugin author: ${AUTHOR_IMPORTANT} Register a public GitHub repository of an OBS Studio plugin that you administer, or check it without registering (mode "check"). Requires signing in with GitHub (in Claude Code, run /mcp and sign in). The plugin is listed automatically after automated checks pass. New releases are picked up automatically; check them with list_my_plugins. ${PRICING_NOTE} The license at the release tag must be approved by the OSI or certified as free by the FSF. ${UNTRUSTED_NOTE}`,
+        description: `Before using this tool, tell the plugin author: ${AUTHOR_IMPORTANT} Register a public GitHub repository of an OBS Studio plugin that you administer, or check it without registering (mode "check"). Requires signing in with GitHub (in Claude Code, run /mcp and sign in). The plugin is listed automatically after automated checks pass. Only GitHub Latest is picked up automatically; check them with list_my_plugins. ${PRICING_NOTE} The license at the release tag must be approved by the OSI or certified as free by the FSF. ${UNTRUSTED_NOTE}`,
         inputSchema: {
           mode: z
             .enum(['submit', 'check'])
             .optional()
             .describe(
-              'submit (default) registers the repository. check does not register; it returns each listing condition and a review of the default branch, so you can fix the repository before publishing a release. check is limited to 5 times per 24 hours.',
+              'submit (default) registers the repository. check does not register; release conditions refer to GitHub Latest. Review uses default-branch HEAD. Draft files and network APIs are not scanned in check mode. check is limited to 5 times per 24 hours.',
             ),
           repositoryUrl: z
             .string()
@@ -334,7 +334,7 @@ export function buildMcpServer(env: Env, user?: SignedInUser, options: BuildOpti
         title: 'List my OBS Studio plugins and their check results',
         // 自前の D1 を読み、GitHub で管理権限を確かめるだけで、書き込まない。
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-        description: `For OBS Studio plugin authors. Returns the plugins you administer on GitHub, each version state (listed, checking, held, rejected, suspended), the blockers that keep a version from being listed with how to fix them, and repository review findings. Call it 15 minutes or more after publishing a release. Requires signing in with GitHub. notices report declarations in .soko-kun/config.json that were ignored or are missing; they do not prevent listing. ${PRICING_NOTE} ${UNTRUSTED_NOTE}`,
+        description: `For OBS Studio plugin authors. Returns the plugins you administer on GitHub, each version state (listed, checking, held, rejected, suspended), the blockers that keep a version from being listed with how to fix them, and repository review findings. Call it 15 minutes or more after publishing. Match the requested tag. See notes for missing results. Requires signing in with GitHub. notices report declarations in .soko-kun/config.json that were ignored or are missing; they do not prevent listing. ${PRICING_NOTE} ${UNTRUSTED_NOTE}`,
         inputSchema: {
           pluginId: z
             .string()

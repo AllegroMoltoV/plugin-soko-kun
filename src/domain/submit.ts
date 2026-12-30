@@ -40,7 +40,7 @@ import type { LicenseState } from './status';
 
 // 作者向けの最重要の文 (ADR 0018、依頼者 2026-11-19)。作者が登録するかを決める前提のため、submit_plugin の説明と確认のモードの結果の先頭に置く。音のプラグイン倉庫くんと同じ文にそろえる。
 export const AUTHOR_IMPORTANT =
-  'When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .soko-kun/config.json. Without the declaration, the plugin is shown as OK for commercial use. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .soko-kun/config.json. Without the declaration, the plugin is shown as free.';
+  'When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .soko-kun/config.json. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .soko-kun/config.json. Missing declarations are shown as unknown. A free download does not establish free use or unrestricted rights to bundled assets.';
 
 export const SUBMITS_PER_DAY = 10;
 
@@ -188,8 +188,9 @@ const MESSAGES: Record<ConditionCode, { message: string; fix: string }> = {
     fix: 'The root CMakeLists.txt must reference libobs (for example find_package(libobs)), and the repository must contain C or C++ sources.',
   },
   no_release: {
-    message: 'The repository has no published release.',
-    fix: 'Publish a release on GitHub with the plugin files attached.',
+    message:
+      'No published GitHub Latest release was found. Check the target tag and its draft, prerelease and Latest status.',
+    fix: 'Check GitHub Latest first. For a first release, attach all files to the draft before publishing.',
   },
   no_verifiable_asset: {
     message: `The latest release has no files with a SHA-256 digest from GitHub, or more than ${MAX_SUBMIT_ASSETS} files.`,
@@ -226,7 +227,7 @@ function licenseCondition(state: Exclude<LicenseState, 'pending'>): Condition {
 function licenseBeforeRelease(spdx: string | null): Condition {
   const result = licenseCondition(judgeLicense(spdx));
   const note =
-    'There is no release yet, so the license on the default branch was checked. The license at the release tag is checked after you publish.';
+    'No published GitHub Latest release was available, so the license on the default branch was checked. The license at the release tag is checked after you publish.';
   return { ...result, message: result.message ? `${result.message} ${note}` : note };
 }
 
@@ -251,14 +252,14 @@ function beforeRelease(code: ConditionCode): Condition {
       code,
       result: 'unchecked',
       message:
-        'There is no release yet. The first release must be an immutable release, which cannot be changed after it is published.',
+        'No published GitHub Latest release was available. A listed release must be an immutable release, which cannot be changed after it is published.',
       fix: 'Before you publish, turn on immutable releases in the repository settings. You can confirm it with: gh api repos/<owner>/<repository>/immutable-releases (it should show "enabled": true). Attach all files to a draft release first, then publish it, because files cannot be added after publishing.',
     };
   }
   return {
     code,
     result: 'unchecked',
-    message: 'There is no release yet, so this condition was not checked.',
+    message: 'No published GitHub Latest release was available, so this condition was not checked.',
     fix: MESSAGES[code].fix,
   };
 }
@@ -545,6 +546,14 @@ export type CheckResult =
       mode: 'check';
       // 作者に必ず伝える文。conditions の前に置く。
       important: string;
+      scope: {
+        latestTag: string | null;
+        releaseCommit: string | null;
+        reviewRef: 'HEAD' | null;
+        draftChecked: false;
+        networkScanned: false;
+        guidance: string;
+      };
       conditions: Condition[];
       config: ConfigCheck;
       review: { status: 'done' | 'failed' | 'unavailable'; message?: string; resumesAt?: string } & ReviewSummary;
@@ -616,11 +625,20 @@ export async function checkPlugin(env: Env, submitter: Submitter, repositoryUrl:
         .bind(submitter.githubUserId, loggedAt)
         .run();
     }
-    const view = reviewView(review);
+    const view = reviewView(review, 'check');
     return {
       ok: evaluated.conditions.every((item) => item.result === 'passed'),
       mode: 'check',
       important: AUTHOR_IMPORTANT,
+      scope: {
+        latestTag: evaluated.release && TAG.test(evaluated.release.tag_name) ? evaluated.release.tag_name : null,
+        releaseCommit: evaluated.commitSha ?? null,
+        reviewRef: admin && (review || unavailable) ? ref : null,
+        draftChecked: false,
+        networkScanned: false,
+        guidance:
+          'Release checks use GitHub Latest. Config uses default-branch HEAD and compares declared OS with available Latest files, not the draft. A null tag does not prove there are no releases. Review targets default-branch HEAD. Its SHA is not recorded. Never infer a match to the release. Inspect draft files before publishing. Release checks including the network scan run after publication. Check conditions, config and review status separately. Unchecked or failed checks are not passes.',
+      },
       conditions: evaluated.conditions,
       // 申告の値はレビューに渡すためのもので、応答には含めない。
       config: (({ declarations: _declarations, ...rest }) => rest)(config),
