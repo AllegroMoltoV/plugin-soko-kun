@@ -126,7 +126,17 @@ describe('checkPlugin (確認のモード)', () => {
   it('登録せずに条件ごとの結果を返し、1 人 24 時間 5 回を超えたら断る', async () => {
     network.use(...githubHandlers({ immutable: false }), ...releaseCheckHandlers());
     const first = await checkPlugin(env, submitter, url);
-    expect(first).toMatchObject({ mode: 'check', ok: false });
+    expect(first).toMatchObject({
+      mode: 'check',
+      ok: false,
+      scope: {
+        latestTag: 'v1.1.0',
+        releaseCommit: '3f2a9c1000000000000000000000000000000000',
+        reviewRef: 'HEAD',
+        draftChecked: false,
+        networkScanned: false,
+      },
+    });
     expect((first as { conditions: Array<{ code: string; result: string }> }).conditions).toContainEqual(
       expect.objectContaining({ code: 'not_immutable', result: 'failed' }),
     );
@@ -151,6 +161,7 @@ describe('checkPlugin (確認のモード)', () => {
       config: { result: string };
     };
     expect(result.conditions.find((item) => item.code === 'no_release')?.result).toBe('failed');
+    expect(result).toMatchObject({ scope: { latestTag: null, releaseCommit: null, draftChecked: false } });
     const unchecked = result.conditions.filter((item) => item.result === 'unchecked');
     expect(unchecked.map((item) => item.code)).toEqual([
       'not_immutable',

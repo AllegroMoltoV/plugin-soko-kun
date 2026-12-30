@@ -99,16 +99,33 @@ describe('Web', () => {
     const html = await (await SELF.fetch(`${ORIGIN}/?lang=ja`)).text();
     expect(html).toContain('外部の有料サービスが必要');
     expect(html).not.toContain('有料の機能あり');
+    expect(html).not.toContain('料金に未申告の項目あり');
     expect(html).toContain('入手は無料');
   });
 
-  // 無料のものに「入手は無料」と書くと留保に見える (依頼者 2026-11-19)。有料の申告が無ければ「無料」にする。
-  it('有料の申告の無いプラグインには「入手は無料」ではなく「無料」を付ける', async () => {
+  it('料金と素材の未申告を明示的な制限なしと区別する', async () => {
     await register();
     await markListable(env.DB);
     const html = await (await SELF.fetch(`${ORIGIN}/?lang=ja`)).text();
-    expect(html).toContain('class="pill">無料<');
-    expect(html).not.toContain('入手は無料');
+    expect(html).toContain('入手は無料');
+    expect(html).toContain('料金に未申告の項目あり');
+    expect(html).toContain('素材の制限は未申告');
+    expect(html).not.toContain('class="pill">無料<');
+    expect(html).not.toContain('商用利用可');
+    await env.DB.prepare('UPDATE release_checks SET declarations = ?')
+      .bind(
+        JSON.stringify({
+          paidFeatures: false,
+          paidServices: [],
+          restrictedAssets: false,
+          supportUrl: null,
+          notices: [],
+        }),
+      )
+      .run();
+    const declared = await (await SELF.fetch(`${ORIGIN}/?lang=ja`)).text();
+    expect(declared).toContain('class="pill">無料<');
+    expect(declared).toContain('商用利用可');
   });
 
   // OBS のプラグインを作る相談を受けた AI エージェントが、作り方と掲載の条件を一度で読めるようにする (h9p.26)。
@@ -353,6 +370,11 @@ describe('Web', () => {
     for (const lang of LANGS) {
       for (const path of ['/submit', '/policy']) {
         const html = await (await SELF.fetch(`${ORIGIN}${path}?lang=${lang}`)).text();
+        if (path === '/submit') {
+          for (const target of [`/about?lang=${lang}#mcp`, `/policy?lang=${lang}`, `/contact?lang=${lang}`]) {
+            expect(html.includes(`href="${ORIGIN}${target}"`), target).toBe(true);
+          }
+        }
         const box = html.indexOf('class="author-important"');
         expect(box, `${path} ${lang}`).toBeGreaterThan(-1);
         expect(box, `${path} ${lang}`).toBeLessThan(html.indexOf('<section'));

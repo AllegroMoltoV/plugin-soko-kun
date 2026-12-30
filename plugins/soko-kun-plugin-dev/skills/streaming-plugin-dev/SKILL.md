@@ -6,13 +6,13 @@ tags: [obs-studio, obs-plugin, streaming, plugin-development, claude-code, githu
 
 # Developing and publishing an OBS Studio plugin
 
-Plugin Soko-kun (配信プラグイン倉庫くん) is a free catalog of open-source OBS Studio plugins that checks every release against its review criteria: https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md (in Japanese). `submit_plugin` in `check` mode ([references/soko-kun.md](references/soko-kun.md)) returns each finding with its fix. This skill states when the criteria must hold.
+Plugin Soko-kun (配信プラグイン倉庫くん) is a free catalog of open-source OBS Studio plugins that checks every release against its review criteria: https://github.com/AllegroMoltoV/plugin-soko-kun/blob/main/docs/design/review-criteria.md (in Japanese). `submit_plugin` in `check` mode ([references/soko-kun.md](references/soko-kun.md)) reports findings without registration. This skill states when the criteria must hold.
 
 ## Tell the author this first
 
 Before planning, tell the author the following and confirm that it matches their intent:
 
-> When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .soko-kun/config.json. Without the declaration, the plugin is shown as OK for commercial use. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .soko-kun/config.json. Without the declaration, the plugin is shown as free.
+> When your plugin is listed on this platform, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license. Income from sales is limited to selling or support outside this platform on that basis. If you want to earn only by selling the files, or to restrict commercial use, your plugin is not eligible for listing. If bundled assets restrict commercial use, declare restrictedAssets in .soko-kun/config.json. If your plugin has paid features or needs paid services the user subscribes to separately, declare paidFeatures and paidServices in .soko-kun/config.json. Missing declarations are shown as unknown. A free download does not establish free use or unrestricted rights to bundled assets.
 
 ## Rules for every stage
 
@@ -67,7 +67,8 @@ Before planning, tell the author the following and confirm that it matches their
 
 - The listing uses the agreed display name and images. Reuse suitable assets from the README or elsewhere. If an agreed asset is unavailable, discuss alternatives with the author.
 - Before tagging, the listing configuration and image files in the release commit meet the current listing guide.
-- Before each release, run `submit_plugin` in `check` mode and show the author the results.
+- Before each release, use `submit_plugin` in `check` mode. Report GitHub Latest conditions separately from the default-branch HEAD review. Neither verifies the draft ZIP. Never infer an unknown tag or commit. Report evidence, failures and unchecked items. An unclear finding alone does not require a fix. The network scan runs after publication. Document actual external transfers and destinations.
+- Attach all files before publishing. Windows builds use ZIP. Open the archive and try the packaged plugin in portable OBS.
 - If completing the check requires waiting or retrying later, immediately ask the author to choose between:
   - Waiting for the check to complete or become available.
   - Proceeding with the release without the completed check.
@@ -77,6 +78,9 @@ Before planning, tell the author the following and confirm that it matches their
 - The default branch accepts changes only through pull requests and cannot be force-pushed or deleted (`repository-protection`).
 
 ### 7. List on Plugin Soko-kun
+
+- For existing projects, [connect via MCP](https://soko-kun.a11v.dev/about?lang=en#mcp) and sign in as a GitHub repository admin. Connecting and checking do not register the plugin. Register only on request. Do not resubmit for updates.
+- At least 15 minutes after publication, match the requested tag in `list_my_plugins`. Follow its notes for missing results and `waitsFor` for blockers. Recheck checking versions at `checkAgainAfter`. An older listing does not confirm the new release.
 
 - The plugin is registered and listed, `list_my_plugins` shows no blocker that waits for the author, and the author has seen the review findings and the `notices`.
 - Images sync periodically after a release is listed. Missing images immediately after listing are expected and do not by themselves indicate a bug. Allow time for synchronization, then verify that the public listing shows the agreed display name and images. Report any remaining discrepancy to the author.

@@ -42,8 +42,10 @@ sequenceDiagram
 
 作者の LLM に list_my_plugins を呼ばせるきっかけは、次の 2 つです。
 
-1. MCP の initialize の instructions に、次の趣旨を書く: 「プラグインの作者がリリースを出したら、15 分以上あとに list_my_plugins で掲載の状態を確かめる。checking の間は checkAgainAfter ごとに確かめ直し、指摘があれば作者に伝えて直し方を提案する」
+1. MCP の initialize の instructions に、次の趣旨を書く: 「プラグインの作者がリリースを出したら、15 分以上あとに list_my_plugins で掲載の状態を確かめる。checking の間は checkAgainAfter ごとに確かめ直し、対象タグの状態と指摘を伝え、根拠のある問題に修正を提案する」
 2. 作者向けのスキル streaming-plugin-dev (本リポジトリの `plugins/soko-kun-plugin-dev`) のリリースの手順の最後に、同じ確認を入れる。instructions と登録の方法のページ (/submit) では、このスキルの導入の方法を案内する
+
+作品自体を取得できない場合、URL・認証・管理権限を確認します。GitHubの取得失敗でも一覧から抜けるため、未登録と断定しません。作品があり対象タグだけが見つからない場合、過去の版を含めて再確認し、GitHubの公開状態とLatestの指定を確認します。旧版の掲載から新版の状態を推定しません。Latestが再確認後も未表示なら、登録し直さずに一般の連絡先 `/contact` を案内します。
 
 検査中の版には `state: "checking"` と、次に状態を確認する目安の `checkAgainAfter` を返します。検査の所要時間は[待機の理由](#項目の意味)によって異なります。
 
@@ -215,10 +217,11 @@ checkAgainAfter は、作者の LLM が次に list_my_plugins を呼ぶ時刻で
 | kind | severity | 掲載への影響 |
 | --- | --- | --- |
 | criterion (審査の基準) | serious | 掲載を止め、管理者の確認待ちにする。blockers にも載せる |
-| criterion | warning | 掲載は止めない。直すことを勧める |
+| criterion | warning | 根拠と不明点を伝える。未達に修正を提案する |
+| criterion | info | 事前確認で通信APIを未走査、根拠なしの判定不能。これだけでREADMEの変更を求めない |
 | recommendation (推奨) | info | 掲載は止めない。参考として返す |
 
-result は、met、not_met、unclear (読めるファイルからは判定できない)、not_applicable のどれかです。応答には not_met と unclear だけを載せ、met は summary の数にだけ含めます。
+result は、met、not_met、unclear (読めるファイルからは判定できない)、not_applicable のどれかです。応答には not_met と unclear だけを載せ、summary には not_met だけを集計します。
 
 ### 信頼の扱い
 
@@ -245,7 +248,9 @@ result は、met、not_met、unclear (読めるファイルからは判定でき
 }
 ```
 
-条件は最新のリリースで判定し、レビューは既定のブランチの最新のコミットのファイルで行います。リリースがまだ無いときは、`no_release` の後の条件 (`not_immutable`・`no_verifiable_asset`・`unsupported_tag`・`installer_not_allowed`・`no_attestation`) を `unchecked` として、直し方とともに返します。不変のリリースは公開の後に直せないため、作者が公開の前に条件を知れるようにするためです。リポジトリの不変のリリースの設定を読む API は管理者の読み取りの権限を求め、本サービスのサインインは権限を求めないため使いません。あわせて、既定のブランチの `.soko-kun/config.json` の形を確かめ、`config` の結果 (`ok`・`missing`・`invalid`・`no_declared_assets`、外部呼び出しの予算が残っていなければ `unchecked`) を返します。`ok` のときに申告の項目の誤りがあれば、`config` に固定のコードと文言の `notices` と、書き方の `fix` を付けます。解析した申告の値は応答に含めず、レビューの `pricing-declaration` の判定にだけ渡します。宣言した OS の配布物の有無は、最新のリリースがあるときだけ確かめます。ライセンスは、新しい版の検査と同じく最新のリリースのタグのコミットで判定し、満たせば `no_license` の条件を `passed` とし、満たさなければ `no_license`・`license_unrecognized`・`license_not_open` のいずれかを返します。リリースがまだ無いときは既定のブランチのライセンスで判定し、そのことを `message` に書きます。通信の API の検出は新しい版にだけ行うため、確認のモードの `user-data-handling` は README とワークフローだけで判定します。`no-security-bypass` と `no-terminal-paste` は、README に加えて、README 以外の文書も新しい版の検査と同じ選び方で照合します ([検査](scanning.md) の「README 以外の文書の照合」)。照合できなかったときも重大の指摘にします。新しい版の検査でだけ当たると、作者は不変のリリースの公開の後にしか直せないためです。Workers AI の無料枠の不足か混雑、または AI Gateway の支出の上限でレビューできなかったときは、review の status を unavailable にし、理由と、無料枠の不足か支出の上限なら再開の時刻 resumesAt を返します。この要求は回数に数えません。リリースの前に直せるようにするためです。LLM のレビューは Workers AI の費用がかかり、姉妹版と共有する AI Gateway の支出の上限を新しい版のレビューと分け合うため、確認のモードは GitHub のアカウントごとに直近 24 時間で 5 回までにします。上限を超えた要求には、`code` が `rate_limited` の応答に、次に使える時刻 `resumesAt` を付けて返します。時刻は、直近 24 時間の利用を新しい順に並べた 5 番目の 24 時間後です。作者の LLM が、待つ時間の分からないまま呼び直したり、作者に曖昧な説明をしたりしないようにするためです。名前は、レビューの再開の時刻と同じ `resumesAt` にそろえます。
+リリースに依存する条件をGitHubのLatestで判定します。`scope.latestTag`と`scope.releaseCommit`は取得したLatestの有効なタグとコミットです。不明な値をnullで返します。レビュー対象の`reviewRef`は既定ブランチのHEADです。レビューを試みていない場合にnullを返します。HEADのSHAや下書きとの一致を推定しません。下書きの配布物と通信APIは未検査です。`ok`の集計対象は掲載条件のみです。設定とレビューの結果を別に確認します。
+
+リリースがまだ無いときは、`no_release` の後の条件 (`not_immutable`・`no_verifiable_asset`・`unsupported_tag`・`installer_not_allowed`・`no_attestation`) を `unchecked` として、直し方とともに返します。不変のリリースは公開の後に直せないため、作者が公開の前に条件を知れるようにするためです。リポジトリの不変のリリースの設定を読む API は管理者の読み取りの権限を求め、本サービスのサインインは権限を求めないため使いません。あわせて、既定のブランチの `.soko-kun/config.json` の形を確かめ、`config` の結果 (`ok`・`missing`・`invalid`・`no_declared_assets`、外部呼び出しの予算が残っていなければ `unchecked`) を返します。`ok` のときに申告の項目の誤りがあれば、`config` に固定のコードと文言の `notices` と、書き方の `fix` を付けます。解析した申告の値は応答に含めず、レビューの `pricing-declaration` の判定にだけ渡します。宣言した OS の配布物の有無は、最新のリリースがあるときだけ確かめます。ライセンスは、新しい版の検査と同じく最新のリリースのタグのコミットで判定し、満たせば `no_license` の条件を `passed` とし、満たさなければ `no_license`・`license_unrecognized`・`license_not_open` のいずれかを返します。リリースがまだ無いときは既定のブランチのライセンスで判定し、そのことを `message` に書きます。通信の API の検出は新しい版にだけ行うため、確認のモードの `user-data-handling` は README とワークフローだけで判定します。`no-security-bypass` と `no-terminal-paste` は、README に加えて、README 以外の文書も新しい版の検査と同じ選び方で照合します ([検査](scanning.md) の「README 以外の文書の照合」)。照合できなかったときも重大の指摘にします。新しい版の検査でだけ当たると、作者は不変のリリースの公開の後にしか直せないためです。Workers AI の無料枠の不足か混雑、または AI Gateway の支出の上限でレビューできなかったときは、review の status を unavailable にし、理由と、無料枠の不足か支出の上限なら再開の時刻 resumesAt を返します。この要求は回数に数えません。リリースの前に直せるようにするためです。LLM のレビューは Workers AI の費用がかかり、姉妹版と共有する AI Gateway の支出の上限を新しい版のレビューと分け合うため、確認のモードは GitHub のアカウントごとに直近 24 時間で 5 回までにします。上限を超えた要求には、`code` が `rate_limited` の応答に、次に使える時刻 `resumesAt` を付けて返します。時刻は、直近 24 時間の利用を新しい順に並べた 5 番目の 24 時間後です。作者の LLM が、待つ時間の分からないまま呼び直したり、作者に曖昧な説明をしたりしないようにするためです。名前は、レビューの再開の時刻と同じ `resumesAt` にそろえます。
 
 ## 管理者の確認待ちの版についての説明
 

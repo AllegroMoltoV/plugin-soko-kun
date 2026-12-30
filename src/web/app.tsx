@@ -157,11 +157,11 @@ app.get('/llms.txt', (c) => {
   const origin = c.env.ORIGIN;
   const body = `# Plugin Soko-kun
 
-> An independent, unofficial registry of third-party plugins for OBS Studio, designed for AI coding agents. Authors build plugins with Claude Code, publish them on GitHub Releases, and register them over MCP. Users and agents search the catalog on the web or over MCP. Not affiliated with the OBS Project.
+> An independent, unofficial registry of third-party plugins for OBS Studio, designed for AI coding agents. Authors publish on GitHub Releases and register via MCP. No development skill is required. Users and agents search the catalog on the web or over MCP. Not affiliated with the OBS Project.
 
 ## Build and publish an OBS Studio plugin with AI
 
-- Install the Claude Code skill that describes the process of developing and publishing an OBS Studio plugin: \`claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\` then \`claude plugin install soko-kun-plugin-dev@plugin-soko-kun\`
+- Optionally install the Claude Code skill that describes the process of developing and publishing an OBS Studio plugin: \`claude plugin marketplace add AllegroMoltoV/plugin-soko-kun\` then \`claude plugin install soko-kun-plugin-dev@plugin-soko-kun\`
 - The OBS Forums resource policy (updated July 29, 2026) does not accept resources written entirely or largely with AI coding tools. This registry lists plugins under the same conditions whether or not AI was used.
 - When a plugin is listed, anyone can download its files from GitHub for free, and anyone can use and redistribute its code commercially under the conditions of its license (approved by the OSI or certified as free by the FSF). Paid-only distributions without public source are not listed.
 - Video walkthrough: https://youtu.be/fHonQmddp7A
@@ -169,6 +169,10 @@ app.get('/llms.txt', (c) => {
 
 ## MCP
 
+- [Connect your AI client](${origin}/about?lang=en#mcp) and sign in as a GitHub repository admin. Connecting does not register anything. Ask for submit_plugin mode "check" to check without registering. Register only on request.
+- Distinguish GitHub Latest from default-branch HEAD and the untested draft ZIP. Network API scans run after publication. A missing scan alone does not require README changes.
+- After publication, check the requested tag with list_my_plugins. Follow its notes if a plugin or tag is missing. Never resubmit a registered plugin for a new release.
+- Free download does not imply free features or unrestricted asset rights. Missing declarations mean unknown.
 - Endpoint: ${origin}/mcp (streamable HTTP). Tools: search_plugins and get_plugin without sign-in; submit_plugin and list_my_plugins with GitHub sign-in.
 - Claude Code: \`claude mcp add --transport http plugin-soko-kun ${origin}/mcp\`
 
