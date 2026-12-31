@@ -102,6 +102,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
       title: 'Submit a plugin',
       sections: [
         {
+          heading: 'Already have a plugin?',
+          paragraphs: [
+            'Connect your AI client and sign in with GitHub as a repository admin. This does not register anything. To register, give the agent the repository URL and ask it to register the plugin. The development skill is optional. Connection steps {{ORIGIN}}/about?lang=en#mcp',
+          ],
+        },
+        {
           heading: 'Build your plugin with Claude Code',
           paragraphs: [
             'The OBS Forums resource policy (updated July 29, 2026) does not accept resources written entirely or largely with AI coding tools: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ This platform lists plugins under the same conditions whether or not AI was used, so a plugin you build with Claude Code can be listed here.',
@@ -141,6 +147,15 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           ],
         },
         {
+          heading: 'Before publishing',
+          paragraphs: [
+            'Give the agent the repository URL and ask “Check only. Do not register.” Use submit_plugin in check mode up to 5 times per 24 hours. Release conditions use GitHub Latest. Without Latest, some checks remain open. The review reads default-branch HEAD, not the draft ZIP.',
+            'Required: enable immutable releases. Attach all files with build provenance to the draft. You cannot add files later. Use ZIP for Windows, not separate EXE or MSI installers. {{ORIGIN}}/policy?lang=en',
+            'Recommended: unpack the ZIP, check the files and load the plugin in a separate OBS installation. The catalog checks the published files and scans for network APIs after release. An unscanned result alone requires no README change. Disclose actual transfers and destinations.',
+            'The rules that look for instructions to turn off a security feature or to run a downloaded command also match sentences that tell users not to do it.',
+          ],
+        },
+        {
           heading: 'How to submit',
           paragraphs: [
             'Connect your MCP client to {{ORIGIN}}/mcp. In Claude Code, run:',
@@ -154,9 +169,8 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'This platform registers the plugin as waiting for checks. Until a release passes the checks, the plugin does not appear in search or on its own page.',
             'Checks run every 15 minutes and usually finish within a few hours.',
-            'This platform lists only releases that pass the checks. When you publish a new release on GitHub, this platform picks it up and checks it automatically. You do not need to submit it again.',
-            'To see the results, ask your AI agent to check your plugin with list_my_plugins, for example: "Check whether my plugin\'s new release is listed". The agent shows the state of each release, the reasons a release is not listed, the review findings, and how to fix them.',
-            'Before you publish a release, ask the agent to run submit_plugin in check mode. It checks the listing conditions on the latest release and reviews the latest commit of the default branch. It does not register the plugin. You can use check mode up to 5 times in 24 hours. Check mode also requires signing in with GitHub. A listed release must be an immutable release, and files cannot be added to it after it is published: attach all files to a draft release first, then publish it. The rules that look for instructions to turn off a security feature or to run a downloaded command also match sentences that tell users not to do it.',
+            'Ask the agent to check the exact tag with list_my_plugins at least 15 minutes after publication. If the plugin is missing, check the URL, sign-in and admin rights. If only the tag is missing, check publication and GitHub Latest. Sync follows Latest. A draft or prerelease is not Latest. Do not register again.',
+            'Follow checkAgainAfter when provided. Otherwise recheck later. These times are estimates. If Latest is still missing, include the URL, tag, publication and last check times and current listing if known when contacting the developer {{ORIGIN}}/contact?lang=en',
             'Some releases wait for an administrator to confirm them. To explain the changes in such a release, open an issue in the repository of this platform: https://github.com/AllegroMoltoV/plugin-soko-kun/issues',
           ],
         },
@@ -172,7 +186,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
                 'license_unrecognized: GitHub cannot identify the license file. Keep only the standard license text in LICENSE. Move copyright notes, third-party notices, and asset licenses to NOTICE or the README, then publish a new release.',
                 'license_not_open: The license is not approved by the OSI and not certified as free by the FSF. This platform lists only plugins under such licenses. Change the license, then publish a new release.',
                 'not_obs_plugin: Make the root CMakeLists.txt reference libobs.',
-                'no_release, no_verifiable_asset: Publish a release with the plugin files attached.',
+                'no_release, no_verifiable_asset: Check GitHub Latest and its attached plugin files.',
                 'duplicate: The repository is already registered. Open its page from the search.',
                 'name_reserved: A listed plugin used this repository name before it was renamed. Rename the repository to a name that no listed plugin has used, then submit again.',
                 'rate_limited: You can submit up to 10 times in 24 hours. Try again later.',
@@ -501,6 +515,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
       title: 'プラグインを登録する',
       sections: [
         {
+          heading: '開発済みのプラグインを登録する方へ',
+          paragraphs: [
+            'AIを接続し、リポジトリの管理権限を持つGitHubアカウントでサインインしてください。ここまでの操作で登録は行われません。登録するには、AIにリポジトリのURLを添えて「このプラグインを登録して」と依頼します。開発支援スキルの導入は任意です。接続手順 {{ORIGIN}}/about?lang=ja#mcp',
+          ],
+        },
+        {
           heading: 'Claude Code でプラグインを作る',
           paragraphs: [
             'OBS Forums の掲載の規約 (2026 年 7 月 29 日更新) は、全部または大部分を AI のコーディングツールで書いたものを掲載しません: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ このプラットフォームは、AI の使用の有無にかかわらず同じ条件で掲載するので、Claude Code で作ったプラグインも掲載できます。',
@@ -540,6 +560,15 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           ],
         },
         {
+          heading: '公開前の確認',
+          paragraphs: [
+            'AIにリポジトリのURLを添えて「登録せず、確認だけして」と依頼してください。submit_pluginの確認モードを24時間に5回まで使えます。リリースに関する掲載条件の判定対象はGitHubのLatestです。Latestがないと一部の条件が未判定になります。レビュー対象は既定ブランチの最新コミットです。下書きのZIPを検査した結果ではありません。',
+            '必須の準備：不変のリリースを有効にし、ビルドの来歴証明を付けた全配布物を下書きに添付してください。公開後にファイルを追加できません。Windows用の本体をZIPで配布し、exeやmsiのインストーラーを添付しないでください。 {{ORIGIN}}/policy?lang=ja',
+            '推奨する点検：ZIPを展開して必要なファイルを確認し、別のOBS Studioで読み込みと動作を試してください。倉庫くんが新版の配布物を検査し、通信APIを探すのは公開後です。未走査だけを理由にREADMEを直す必要はありません。実際に外部へ送るデータと送り先を明記してください。',
+            'セキュリティの機能を切らせる案内と、取得したものを実行させるコマンドを探すルールは、「〜しないでください」のように禁じる文にも当たります。',
+          ],
+        },
+        {
           heading: '登録の手順',
           paragraphs: [
             'MCP クライアントを {{ORIGIN}}/mcp に接続してください。Claude Code では次を実行してください:',
@@ -553,9 +582,8 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'このプラットフォームはプラグインを検査待ちで登録します。リリースが検査を通るまで、プラグインは検索とプラグインのページに表示されません。',
             '検査は 15 分ごとに進み、ふつう数時間以内に終わります。',
-            'このプラットフォームは、検査を通った版だけを掲載します。GitHub で新しいリリースを公開すると、このプラットフォームは自動で取り込んで検査します。登録し直す必要はありません。',
-            '検査の結果は、AI エージェントに list_my_plugins で確かめさせてください。話しかけ方の例は「自分のプラグインの新しいリリースの掲載の状態を確かめて」です。AI エージェントは、版ごとの状態・掲載していない理由・レビューの指摘・直し方を示します。',
-            'リリースを公開する前に、AI エージェントに submit_plugin の確認のモードを使わせてください。確認のモードは、最新のリリースで掲載の条件を判定し、既定のブランチの最新のコミットをレビューします。このモードでは登録しません。確認のモードは 24 時間に 5 回まで使えます。確認のモードにも GitHub でのサインインが要ります。掲載するリリースは不変のリリースで、公開の後は配布物を足せません。下書きのリリースにすべての配布物を添付してから公開してください。セキュリティの機能を切らせる案内と、取得したものを実行させるコマンドを探すルールは、「〜しないでください」のように禁じる文にも当たります。',
+            '公開から15分以上たったら、AIに「list_my_pluginsでタグv2の掲載状況を確認して」のように依頼してください。作品自体が見つからない場合はURL、サインイン、管理権限を確認します。対象タグだけが見つからない場合はGitHubで公開状態とLatestの指定を確認してください。自動取り込みの対象はLatestです。下書きやプレリリースを含みません。登録済みの作品に再登録は不要です。',
+            '所要時間は目安です。次の確認時刻があればその時刻に、なければ時間を置いてAIに再確認を依頼してください。Latestが引き続き表示されない場合の問い合わせには、URL、タグ、公開日時、最終確認日時、分かれば現在の掲載版を添えてください。開発者の連絡先 {{ORIGIN}}/contact?lang=ja',
             '管理者の確認待ちになる版もあります。その版の変更の意図を説明するときは、このプラットフォームのリポジトリの Issue に書いてください: https://github.com/AllegroMoltoV/plugin-soko-kun/issues',
           ],
         },
@@ -571,7 +599,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
                 'license_unrecognized: GitHub がライセンスの種類を識別できません。LICENSE にライセンスの標準の本文だけを置いてください。著作権の表示・第三者の告知・素材のライセンスを NOTICE か README へ移し、新しいリリースを公開してください。',
                 'license_not_open: ライセンスが、OSI の承認も FSF の自由の認定も持ちません。このプラットフォームは、これらを持つライセンスのプラグインだけを掲載します。ライセンスを変えて、新しいリリースを公開してください。',
                 'not_obs_plugin: 直下の CMakeLists.txt で libobs を参照してください。',
-                'no_release、no_verifiable_asset: 配布物を添付したリリースを公開してください。',
+                'no_release, no_verifiable_asset: GitHubのLatestと添付した配布物を確認してください。',
                 'duplicate: リポジトリは登録済みです。検索からプラグインのページを開いてください。',
                 'name_reserved: 掲載中のプラグインが、名前を変える前にこのリポジトリ名を使っていました。掲載中のプラグインが使ったことのない名前にリポジトリ名を変えてから、もう一度登録してください。',
                 'rate_limited: 登録は 24 時間に 10 回までです。時間をおいてから登録してください。',
@@ -904,6 +932,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
       title: '提交插件',
       sections: [
         {
+          heading: '已有插件？',
+          paragraphs: [
+            '连接 AI，以仓库管理员身份登录 GitHub。这不会登记插件。要登记，请把仓库网址交给 AI 并明确要求登记。开发技能可选。连接步骤 {{ORIGIN}}/about?lang=zh-Hans#mcp',
+          ],
+        },
+        {
           heading: '使用 Claude Code 制作插件',
           paragraphs: [
             'OBS Forums 的资源规定（2026 年 7 月 29 日更新）不接受全部或大部分由 AI 编程工具编写的资源：https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ 本平台无论是否使用 AI 都以相同条件上架，因此用 Claude Code 制作的插件也可以在这里上架。',
@@ -943,6 +977,15 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           ],
         },
         {
+          heading: '发布前检查',
+          paragraphs: [
+            '将仓库网址发给 AI，要求“仅检查，不登记”。submit_plugin 检查模式每 24 小时最多 5 次。发布条件依据 GitHub Latest，没有 Latest 时部分条件无法判断。审查针对默认分支的最新提交，不检查草稿 ZIP。',
+            '必需：启用不可变发布，将所有带构建来源证明的文件附加到草稿。发布后无法添加文件。Windows 请使用 ZIP，不要附加 exe 或 msi 安装程序。 {{ORIGIN}}/policy?lang=zh-Hans',
+            '建议解压检查文件并在独立的 OBS 中试用。新版本文件检查和网络 API 扫描在发布后进行。仅因未扫描无需修改 README。请说明实际发送的数据和目的地。',
+            '查找关闭安全功能的说明和运行下载内容的命令的规则，也会匹配告诉用户不要这样做的句子。',
+          ],
+        },
+        {
           heading: '提交步骤',
           paragraphs: [
             '请将 MCP 客户端连接到 {{ORIGIN}}/mcp。在 Claude Code 中请运行：',
@@ -956,9 +999,8 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             '本平台将插件登记为等待检查。在某个发布通过检查之前，插件不会出现在搜索结果中，也没有插件页面。',
             '检查每 15 分钟进行一次，通常在几小时内完成。',
-            '本平台只收录通过检查的发布。您在 GitHub 上发布新版本后，本平台会自动获取并检查它。无需重新提交。',
-            '要查看检查结果，请让 AI 代理用 list_my_plugins 确认您的插件，例如：“确认我的插件的新版本是否已收录”。代理会显示每个发布的状态、未收录的原因、审查意见以及修改方法。',
-            '发布之前，请让代理以检查模式运行 submit_plugin。检查模式会用最新发布判断收录条件，并审查默认分支的最新提交。检查模式不会登记插件。24 小时内最多可使用 5 次检查模式。检查模式也需要用 GitHub 登录。上架的发布必须是不可变发布，发布后不能再添加文件：请先把所有文件附加到草稿发布，再公开发布。查找关闭安全功能的说明和运行下载内容的命令的规则，也会匹配告诉用户不要这样做的句子。',
+            '发布至少 15 分钟后，请 AI 用 list_my_plugins 核对指定标签。如果找不到插件，请检查网址、登录和管理权限。如果仅缺少标签，请核对发布状态和 GitHub Latest。自动同步仅针对 Latest，不含草稿和预发布。不要重复登记。',
+            '时间仅供参考。请按返回的时间复查，未指定时稍后再查。如果 Latest 仍未显示，请提供网址、标签、发布时间、上次检查时间和已知的收录版本。联系开发者 {{ORIGIN}}/contact?lang=zh-Hans',
             '有些发布需要等待管理员确认。如需说明此类发布中的变更，请在本平台的仓库中提交 Issue：https://github.com/AllegroMoltoV/plugin-soko-kun/issues',
           ],
         },
@@ -974,7 +1016,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
                 'license_unrecognized：GitHub 无法识别许可证文件。请在 LICENSE 中只保留许可证的标准文本，将版权说明、第三方声明和素材许可证移到 NOTICE 或 README，然后发布新版本。',
                 'license_not_open：该许可证既未获得 OSI 批准，也未获得 FSF 自由认定。本平台只收录使用此类许可证的插件。请更改许可证，然后发布新版本。',
                 'not_obs_plugin：请在根目录的 CMakeLists.txt 中引用 libobs。',
-                'no_release、no_verifiable_asset：请发布附有插件文件的版本。',
+                'no_release, no_verifiable_asset: 请检查 GitHub Latest 及其附件。',
                 'duplicate：该仓库已登记。请通过搜索打开插件页面。',
                 'name_reserved：已登记的插件在改名前使用过这个仓库名。请将仓库改为已登记插件从未使用过的名称，然后重新提交。',
                 'rate_limited：24 小时内最多提交 10 次。请稍后再试。',
@@ -1285,6 +1327,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
       title: '提交外掛',
       sections: [
         {
+          heading: '已有外掛？',
+          paragraphs: [
+            '連接 AI，以儲存庫管理員身分登入 GitHub。此操作不會登記外掛。要登記，請將儲存庫網址交給 AI 並明確要求登記。開發技能可選。連線步驟 {{ORIGIN}}/about?lang=zh-Hant#mcp',
+          ],
+        },
+        {
           heading: '使用 Claude Code 製作外掛',
           paragraphs: [
             'OBS Forums 的資源規定（2026 年 7 月 29 日更新）不接受全部或大部分由 AI 程式設計工具撰寫的資源：https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ 本平台無論是否使用 AI 都以相同條件上架，因此用 Claude Code 製作的外掛也可以在這裡上架。',
@@ -1324,6 +1372,15 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           ],
         },
         {
+          heading: '發布前檢查',
+          paragraphs: [
+            '將儲存庫網址交給 AI，要求「只檢查，不登記」。submit_plugin 檢查模式每 24 小時最多 5 次。發行條件依據 GitHub Latest，沒有 Latest 時部分條件無法判定。審查針對預設分支的最新提交，不檢查草稿 ZIP。',
+            '必要：啟用不可變發行，將所有附有建置來源證明的檔案附加至草稿。發布後無法新增檔案。Windows 請使用 ZIP，不要附加 exe 或 msi 安裝程式。 {{ORIGIN}}/policy?lang=zh-Hant',
+            '建議解壓縮後檢查檔案並在獨立的 OBS 中試用。新版本檔案檢查和網路 API 掃描在發布後執行。僅因未掃描無須修改 README。請說明實際傳送的資料及目的地。',
+            '尋找關閉安全功能的說明和執行下載內容的指令的規則，也會比對告訴使用者不要這樣做的句子。',
+          ],
+        },
+        {
           heading: '提交步驟',
           paragraphs: [
             '請將 MCP 用戶端連接到 {{ORIGIN}}/mcp。在 Claude Code 中請執行：',
@@ -1337,9 +1394,8 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             '本平台將外掛登記為等待檢查。在某個發行通過檢查之前，外掛不會出現在搜尋結果中，也沒有外掛頁面。',
             '檢查每 15 分鐘進行一次，通常在幾小時內完成。',
-            '本平台只收錄通過檢查的發行。您在 GitHub 上發布新版本後，本平台會自動取得並檢查它。無需重新提交。',
-            '要查看檢查結果，請讓 AI 代理以 list_my_plugins 確認您的外掛，例如：「確認我的外掛的新版本是否已收錄」。代理會顯示每個發行的狀態、未收錄的原因、審查意見以及修改方法。',
-            '發布之前，請讓代理以檢查模式執行 submit_plugin。檢查模式會以最新發行判斷收錄條件，並審查預設分支的最新提交。檢查模式不會登記外掛。24 小時內最多可使用 5 次檢查模式。檢查模式也需要以 GitHub 登入。上架的發行必須是不可變發行，發布後不能再新增檔案：請先把所有檔案附加到草稿發行，再公開發行。尋找關閉安全功能的說明和執行下載內容的指令的規則，也會比對告訴使用者不要這樣做的句子。',
+            '發布至少 15 分鐘後，請 AI 用 list_my_plugins 核對指定標籤。找不到外掛時，請檢查網址、登入與管理權限。僅缺少標籤時，請確認發布狀態與 GitHub Latest。自動同步僅針對 Latest，不含草稿與預先發行版。請勿重複登記。',
+            '時間僅供參考。請按指定時間再查，未指定時稍後再查。若 Latest 仍未顯示，請提供網址、標籤、發布時間、上次檢查時間和已知的收錄版本。聯絡開發者 {{ORIGIN}}/contact?lang=zh-Hant',
             '有些發行需要等待管理員確認。如需說明此類發行中的變更，請在本平台的儲存庫中提出 Issue：https://github.com/AllegroMoltoV/plugin-soko-kun/issues',
           ],
         },
@@ -1355,7 +1411,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
                 'license_unrecognized：GitHub 無法識別授權檔案。請在 LICENSE 中只保留授權的標準文字，將著作權聲明、第三方聲明和素材授權移到 NOTICE 或 README，然後發布新版本。',
                 'license_not_open：該授權既未獲得 OSI 核准，也未獲得 FSF 自由認定。本平台只收錄使用此類授權的外掛。請變更授權，然後發布新版本。',
                 'not_obs_plugin：請在根目錄的 CMakeLists.txt 中參照 libobs。',
-                'no_release、no_verifiable_asset：請發布附有外掛檔案的版本。',
+                'no_release, no_verifiable_asset: 請檢查 GitHub Latest 及其附件。',
                 'duplicate：該儲存庫已登記。請透過搜尋開啟外掛頁面。',
                 'name_reserved：已登記的外掛在改名前使用過這個儲存庫名稱。請將儲存庫改為已登記外掛從未使用過的名稱，然後重新提交。',
                 'rate_limited：24 小時內最多提交 10 次。請稍後再試。',
@@ -1666,6 +1722,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
       title: '플러그인 등록하기',
       sections: [
         {
+          heading: '이미 플러그인을 개발했다면',
+          paragraphs: [
+            'AI를 연결하고 저장소 관리자 계정으로 GitHub에 로그인하세요. 연결만으로는 등록되지 않습니다. 등록하려면 AI에 저장소 URL을 보내 등록을 요청하세요. 개발 스킬은 선택 사항입니다. 연결 방법 {{ORIGIN}}/about?lang=ko#mcp',
+          ],
+        },
+        {
           heading: 'Claude Code로 플러그인 만들기',
           paragraphs: [
             'OBS Forums의 리소스 정책(2026년 7월 29일 갱신)은 전부 또는 대부분을 AI 코딩 도구로 작성한 리소스를 게재하지 않습니다: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ 이 플랫폼은 AI 사용 여부와 관계없이 같은 조건으로 게재하므로, Claude Code로 만든 플러그인도 게재할 수 있습니다.',
@@ -1705,6 +1767,15 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           ],
         },
         {
+          heading: '공개 전 확인',
+          paragraphs: [
+            'AI에 저장소 URL을 보내 “등록하지 말고 확인만 해 줘”라고 요청하세요. submit_plugin 확인 모드는 24시간에 5회까지 사용할 수 있습니다. 릴리스 조건은 GitHub Latest를 기준으로 하며 Latest가 없으면 일부 조건은 미판정입니다. 리뷰 대상은 기본 브랜치의 최신 커밋이며 초안 ZIP은 검사하지 않습니다.',
+            '필수 사항: 변경 불가능한 릴리스를 활성화하고 빌드 출처 증명이 있는 모든 파일을 초안에 첨부하세요. 공개 후 파일을 추가할 수 없습니다. Windows는 ZIP을 사용하고 exe나 msi 설치 파일은 첨부하지 마세요. {{ORIGIN}}/policy?lang=ko',
+            '권장 사항: ZIP을 풀어 파일을 확인하고 별도의 OBS에서 테스트하세요. 새 파일 검사와 네트워크 API 검사는 공개 후에 진행합니다. 미검사만으로 README를 수정할 필요는 없습니다. 실제로 보내는 데이터와 목적지를 명시하세요.',
+            '보안 기능을 끄게 하는 안내와 내려받은 것을 실행하게 하는 명령을 찾는 규칙은 그렇게 하지 말라고 안내하는 문장에도 해당합니다.',
+          ],
+        },
+        {
           heading: '등록 절차',
           paragraphs: [
             'MCP 클라이언트를 엔드포인트({{ORIGIN}}/mcp)에 연결해 주세요. Claude Code에서는 다음을 실행해 주세요:',
@@ -1718,9 +1789,8 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             '이 플랫폼은 플러그인을 검사 대기로 등록합니다. 릴리스가 검사를 통과하기 전까지 플러그인은 검색과 플러그인 페이지에 나타나지 않습니다.',
             '검사는 15분마다 진행되며, 보통 몇 시간 안에 끝납니다.',
-            '이 플랫폼은 검사를 통과한 릴리스만 게재합니다. GitHub에서 새 릴리스를 공개하면 이 플랫폼이 자동으로 가져와 검사합니다. 다시 등록할 필요는 없습니다.',
-            '검사 결과는 AI 에이전트에게 list_my_plugins로 확인하게 해 주세요. 예: "내 플러그인의 새 릴리스가 게재되었는지 확인해 줘". 에이전트는 릴리스마다의 상태, 게재되지 않은 이유, 리뷰 지적 사항, 고치는 방법을 보여 줍니다.',
-            '릴리스를 공개하기 전에 에이전트에게 submit_plugin의 확인 모드를 실행하게 해 주세요. 확인 모드는 최신 릴리스로 게재 조건을 판정하고, 기본 브랜치의 최신 커밋을 리뷰합니다. 확인 모드에서는 등록하지 않습니다. 확인 모드는 24시간에 5번까지 사용할 수 있습니다. 확인 모드도 GitHub 로그인이 필요합니다. 게재하는 릴리스는 불변 릴리스여야 하며, 공개한 뒤에는 파일을 추가할 수 없습니다. 초안 릴리스에 모든 파일을 첨부한 뒤 공개해 주세요. 보안 기능을 끄게 하는 안내와 내려받은 것을 실행하게 하는 명령을 찾는 규칙은 그렇게 하지 말라고 안내하는 문장에도 해당합니다.',
+            '공개 후 15분 이상 지나면 AI에 list_my_plugins로 해당 태그 확인을 요청하세요. 플러그인이 없으면 URL, 로그인, 관리 권한을 확인하세요. 태그만 없으면 GitHub 공개 상태와 Latest를 확인하세요. 초안과 사전 릴리스를 제외한 Latest만 자동으로 가져옵니다. 다시 등록하지 마세요.',
+            '시간은 예상치입니다. 안내된 시각에 다시 확인하고 시각이 없으면 나중에 재확인하세요. Latest가 계속 보이지 않으면 URL, 태그, 공개 시각, 마지막 확인 시각과 알고 있는 현재 게재 버전을 알려 주세요. 개발자 연락처 {{ORIGIN}}/contact?lang=ko',
             '관리자의 확인을 기다리는 릴리스도 있습니다. 그런 릴리스의 변경 의도를 설명하려면 이 플랫폼 저장소의 Issue에 적어 주세요: https://github.com/AllegroMoltoV/plugin-soko-kun/issues',
           ],
         },
@@ -1736,7 +1806,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
                 'license_unrecognized: GitHub가 라이선스 파일을 식별하지 못했습니다. LICENSE에는 라이선스의 표준 본문만 두고, 저작권 표시, 제3자 고지, 소재의 라이선스는 NOTICE나 README로 옮긴 뒤 새 릴리스를 공개해 주세요.',
                 'license_not_open: 라이선스가 OSI 승인도 FSF 자유 인정도 받지 않았습니다. 이 플랫폼은 이러한 라이선스의 플러그인만 게재합니다. 라이선스를 바꾼 뒤 새 릴리스를 공개해 주세요.',
                 'not_obs_plugin: 최상위 CMakeLists.txt에서 libobs를 참조해 주세요.',
-                'no_release, no_verifiable_asset: 배포 파일을 첨부한 릴리스를 공개해 주세요.',
+                'no_release, no_verifiable_asset: GitHub Latest와 첨부 파일을 확인하세요.',
                 'duplicate: 저장소가 이미 등록되어 있습니다. 검색에서 플러그인 페이지를 열어 주세요.',
                 'name_reserved: 게재 중인 플러그인이 이름을 바꾸기 전에 이 저장소 이름을 사용했습니다. 게재 중인 플러그인이 사용한 적 없는 이름으로 저장소 이름을 바꾼 뒤 다시 등록해 주세요.',
                 'rate_limited: 등록은 24시간에 10번까지입니다. 시간을 두고 다시 등록해 주세요.',
@@ -2060,6 +2130,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
       title: 'Enviar um plugin',
       sections: [
         {
+          heading: 'Já tem um plugin?',
+          paragraphs: [
+            'Conecte a IA e entre no GitHub como administrador do repositório. Isso não registra o plugin. Para registrar, envie a URL do repositório à IA e peça o registro. A instalação da skill é opcional. Conexão {{ORIGIN}}/about?lang=pt-BR#mcp',
+          ],
+        },
+        {
           heading: 'Crie seu plugin com o Claude Code',
           paragraphs: [
             'A política de recursos dos OBS Forums (atualizada em 29 de julho de 2026) não aceita recursos escritos total ou majoritariamente com ferramentas de programação com IA: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ Esta plataforma lista plugins com as mesmas condições, usando IA ou não, então um plugin feito com o Claude Code pode ser listado aqui.',
@@ -2099,6 +2175,15 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           ],
         },
         {
+          heading: 'Antes de publicar',
+          paragraphs: [
+            'Envie a URL à IA e peça “Apenas verifique, sem registrar”. Use submit_plugin no modo de verificação até 5 vezes em 24 horas. As condições da versão usam a Latest do GitHub. Sem ela, algumas ficam sem avaliação. A revisão lê o último commit do branch padrão, não o ZIP do rascunho.',
+            'Obrigatório: ative versões imutáveis e anexe ao rascunho todos os arquivos com atestados de proveniência da compilação. Não é possível adicionar arquivos depois. Para Windows, use ZIP e não anexe instaladores exe ou msi. {{ORIGIN}}/policy?lang=pt-BR',
+            'Recomendado: descompacte, confira os arquivos e teste em outra instalação do OBS. A plataforma verifica os arquivos e procura APIs de rede após a publicação. A falta dessa análise por si só não exige mudar o README. Informe os dados realmente enviados e os destinos.',
+            'As regras que procuram instruções para desativar um recurso de segurança ou executar um comando baixado também detectam frases que pedem para não fazer isso.',
+          ],
+        },
+        {
           heading: 'Como enviar',
           paragraphs: [
             'Conecte seu cliente MCP a {{ORIGIN}}/mcp. No Claude Code, execute:',
@@ -2112,9 +2197,8 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'Esta plataforma registra o plugin como aguardando verificação. Até que uma versão passe nas verificações, o plugin não aparece na busca nem tem página própria.',
             'As verificações rodam a cada 15 minutos e costumam terminar em algumas horas.',
-            'Esta plataforma lista apenas versões que passam nas verificações. Quando você publica uma nova versão no GitHub, esta plataforma a obtém e a verifica automaticamente. Não é preciso enviá-la de novo.',
-            'Para ver os resultados, peça ao agente de IA para verificar seu plugin com list_my_plugins, por exemplo: "Verifique se a nova versão do meu plugin está listada". O agente mostra o estado de cada versão, os motivos de uma versão não estar listada, os apontamentos da revisão e como corrigi-los.',
-            'Antes de publicar uma versão, peça ao agente para executar submit_plugin no modo de verificação. Ele avalia as condições de listagem na versão mais recente e revisa o commit mais recente do branch padrão. Ele não registra o plugin. Você pode usar o modo de verificação até 5 vezes em 24 horas. O modo de verificação também exige login com o GitHub. Uma versão listada precisa ser uma versão imutável, e não é possível adicionar arquivos depois de publicá-la: anexe todos os arquivos a um rascunho de versão e só então publique. As regras que procuram instruções para desativar um recurso de segurança ou executar um comando baixado também detectam frases que pedem para não fazer isso.',
+            'Após pelo menos 15 minutos, peça à IA que confira a tag com list_my_plugins. Se o plugin não aparecer, confira URL, login e permissões. Se faltar só a tag, confira a publicação e a Latest no GitHub. Só a Latest é importada, sem rascunhos ou pré-lançamentos. Não registre de novo.',
+            'Os tempos são estimativas. Confira no horário indicado ou mais tarde se não houver horário. Se a Latest continuar ausente, informe URL, tag, horários de publicação e da última consulta e versão listada, se souber. Contato {{ORIGIN}}/contact?lang=pt-BR',
             'Algumas versões aguardam a confirmação de um administrador. Para explicar as mudanças de uma versão assim, abra uma issue no repositório desta plataforma: https://github.com/AllegroMoltoV/plugin-soko-kun/issues',
           ],
         },
@@ -2130,7 +2214,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
                 'license_unrecognized: O GitHub não consegue identificar o arquivo de licença. Deixe apenas o texto padrão da licença em LICENSE. Mova avisos de direitos autorais, avisos de terceiros e licenças de materiais para NOTICE ou o README e publique uma nova versão.',
                 'license_not_open: A licença não é aprovada pela OSI nem certificada como livre pela FSF. Esta plataforma lista apenas plugins com essas licenças. Mude a licença e publique uma nova versão.',
                 'not_obs_plugin: Faça o CMakeLists.txt da raiz referenciar a libobs.',
-                'no_release, no_verifiable_asset: Publique uma versão com os arquivos do plugin anexados.',
+                'no_release, no_verifiable_asset: Confira a versão Latest no GitHub e seus anexos.',
                 'duplicate: O repositório já está registrado. Abra a página dele pela busca.',
                 'name_reserved: Um plugin listado usou este nome de repositório antes de ser renomeado. Renomeie o repositório para um nome que nenhum plugin listado tenha usado e envie novamente.',
                 'rate_limited: Você pode enviar até 10 vezes em 24 horas. Tente de novo mais tarde.',
@@ -2465,6 +2549,12 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
       title: 'Enviar un plugin',
       sections: [
         {
+          heading: '¿Ya tienes un plugin?',
+          paragraphs: [
+            'Conecta la IA e inicia sesión en GitHub como administrador del repositorio. Esto no registra el plugin. Para registrarlo, envía la URL del repositorio a la IA y pide el registro. La instalación de la habilidad es opcional. Conexión {{ORIGIN}}/about?lang=es-419#mcp',
+          ],
+        },
+        {
           heading: 'Crea tu plugin con Claude Code',
           paragraphs: [
             'La política de recursos de OBS Forums (actualizada el 29 de julio de 2026) no acepta recursos escritos total o mayormente con herramientas de programación con IA: https://obsproject.com/forum/threads/forum-resource-and-ip-policy.195980/ Esta plataforma lista plugins con las mismas condiciones, se use IA o no, así que un plugin hecho con Claude Code se puede listar aquí.',
@@ -2504,6 +2594,15 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           ],
         },
         {
+          heading: 'Antes de publicar',
+          paragraphs: [
+            'Envía la URL a la IA y pide “Solo verifica, sin registrar”. Usa submit_plugin en modo de comprobación hasta 5 veces en 24 horas. Las condiciones de versión usan GitHub Latest. Sin Latest algunas quedan sin evaluar. La revisión lee el último commit de la rama predeterminada, no el ZIP del borrador.',
+            'Obligatorio: activa las versiones inmutables y adjunta al borrador todos los archivos con sus certificaciones de procedencia de compilación. No puedes agregar archivos después. Para Windows usa ZIP y evita adjuntar instaladores exe o msi. {{ORIGIN}}/policy?lang=es-419',
+            'Recomendado: descomprime, revisa los archivos y prueba el plugin en otra instalación de OBS. Los archivos y las API de red se revisan después de publicar. La falta de ese análisis por sí sola no exige cambiar el README. Detalla los datos que envías y los destinos.',
+            'Las reglas que buscan instrucciones para desactivar una función de seguridad o ejecutar un comando descargado también detectan frases que piden no hacerlo.',
+          ],
+        },
+        {
           heading: 'Cómo enviar',
           paragraphs: [
             'Conecta tu cliente MCP a {{ORIGIN}}/mcp. En Claude Code, ejecuta:',
@@ -2517,9 +2616,8 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
           paragraphs: [
             'Esta plataforma registra el plugin en espera de revisión. Hasta que una versión pasa las revisiones, el plugin no aparece en la búsqueda ni tiene página propia.',
             'Las revisiones se ejecutan cada 15 minutos y suelen terminar en unas horas.',
-            'Esta plataforma incluye solo versiones que pasan las revisiones. Cuando publicas una nueva versión en GitHub, esta plataforma la obtiene y la revisa automáticamente. No necesitas enviarla de nuevo.',
-            'Para ver los resultados, pide al agente de IA que revise tu plugin con list_my_plugins, por ejemplo: "Revisa si la nueva versión de mi plugin está en la lista". El agente muestra el estado de cada versión, los motivos por los que una versión no está en la lista, las observaciones de la revisión y cómo corregirlas.',
-            'Antes de publicar una versión, pide al agente que ejecute submit_plugin en modo de comprobación. Este modo evalúa las condiciones de la lista en la versión más reciente y revisa el commit más reciente de la rama predeterminada. No registra el plugin. Puedes usar el modo de comprobación hasta 5 veces en 24 horas. El modo de comprobación también requiere iniciar sesión con GitHub. Una versión publicada debe ser una versión inmutable y no se pueden añadir archivos después de publicarla: adjunta todos los archivos a un borrador de versión y luego publícala. Las reglas que buscan instrucciones para desactivar una función de seguridad o ejecutar un comando descargado también detectan frases que piden no hacerlo.',
+            'Tras al menos 15 minutos, pide a la IA que revise la etiqueta con list_my_plugins. Si falta el plugin, verifica la URL, el acceso y los permisos. Si solo falta la etiqueta, comprueba la publicación y GitHub Latest. Solo se importa Latest, sin borradores ni versiones preliminares. No vuelvas a registrarlo.',
+            'Los tiempos son estimaciones. Consulta a la hora indicada o más tarde si no se indica hora. Si sigue faltando Latest, indica URL, etiqueta, horas de publicación y última consulta y versión listada si la conoces. Contacto {{ORIGIN}}/contact?lang=es-419',
             'Algunas versiones esperan la confirmación de un administrador. Para explicar los cambios de una versión así, abre un issue en el repositorio de esta plataforma: https://github.com/AllegroMoltoV/plugin-soko-kun/issues',
           ],
         },
@@ -2535,7 +2633,7 @@ export const PAGES: Record<Lang, Record<PageKey, PageContent>> = {
                 'license_unrecognized: GitHub no puede identificar el archivo de licencia. Deja solo el texto estándar de la licencia en LICENSE. Mueve los avisos de derechos de autor, los avisos de terceros y las licencias de materiales a NOTICE o al README y publica una nueva versión.',
                 'license_not_open: La licencia no está aprobada por la OSI ni certificada como libre por la FSF. Esta plataforma solo incluye plugins con esas licencias. Cambia la licencia y publica una nueva versión.',
                 'not_obs_plugin: Haz que el CMakeLists.txt de la raíz haga referencia a libobs.',
-                'no_release, no_verifiable_asset: Publica una versión con los archivos del plugin adjuntos.',
+                'no_release, no_verifiable_asset: Comprueba GitHub Latest y sus archivos adjuntos.',
                 'duplicate: El repositorio ya está registrado. Abre su página desde la búsqueda.',
                 'name_reserved: Un plugin publicado usó este nombre de repositorio antes de cambiar de nombre. Cambia el nombre del repositorio por uno que ningún plugin publicado haya usado y envíalo de nuevo.',
                 'rate_limited: Puedes enviar hasta 10 veces en 24 horas. Vuelve a intentarlo más tarde.',

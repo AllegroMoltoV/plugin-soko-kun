@@ -1,7 +1,7 @@
 // list_my_plugins の危険側の境界: 管理者でない人に、確認待ちの版や理由やレビューの指摘を返さない。
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { listMyPlugins, nextCheck, resumeOf, versionState } from '../../src/domain/author';
+import { listMyPlugins, nextCheck, resumeOf, reviewView, versionState } from '../../src/domain/author';
 import { BLOCKER_WAITS_FOR, type BlockerCode, MAX_SCAN_ATTEMPTS } from '../../src/domain/status';
 import { submitPlugin } from '../../src/domain/submit';
 import { markListable } from '../fixtures/checks';
@@ -9,6 +9,30 @@ import { githubHandlers, OWNER, REPO, USER_TOKEN } from '../fixtures/github';
 import { network } from '../setup';
 
 const url = `https://github.com/${OWNER}/${REPO}`;
+
+it('確認時の通信判定で、根拠のない判定不能だけを案内に切り替える', () => {
+  const finding = {
+    id: 'user-data-handling',
+    result: 'unclear' as const,
+    serious: false,
+    evidence: [],
+    explanation: 'unknown',
+  };
+  const review = { findings: [finding], unreadFiles: [] };
+  const check = reviewView(review, 'check');
+  expect(check.findings[0]).toMatchObject({ result: 'unclear', severity: 'info' });
+  expect(check.summary).toEqual({ serious: 0, notMet: 0, recommendations: 0 });
+  expect(reviewView(review).findings[0]?.severity).toBe('warning');
+  const evidence = [{ file: 'README.md' }];
+  expect(reviewView({ ...review, findings: [{ ...finding, evidence }] }, 'check').findings[0]).toMatchObject({
+    severity: 'warning',
+    untrusted: { evidence },
+  });
+  expect(
+    reviewView({ ...review, findings: [{ ...finding, result: 'not_met', serious: true, evidence }] }, 'check').summary
+      .serious,
+  ).toBe(1);
+});
 
 async function register(): Promise<void> {
   network.use(...githubHandlers());
